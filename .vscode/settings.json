@@ -1,3 +1,6 @@
 {
-    "python-envs.defaultEnvManager": "ms-python.python:system"
+    "python-envs.defaultEnvManager": "ms-python.python:system",
+    "deno.enable": true,
+    "editor.rulers": [88],
+    "deno.enablePaths": ["src/allocation.test.ts"]
 }

@@ -1,6 +1,6 @@
-// `export type` lets other files use the rules below to check a result.
-// `|` means the result can be either of the two kinds listed below.
-// `readonly` tells TypeScript to report attempts to change a result field.
+// `export type` lets other files use this description of an allocation answer.
+// `|` lists two possible answers: a short-term reserve or a stock and bond split.
+// `readonly` makes TypeScript flag attempts to change a field in the answer.
 export type AllocationResult =
   // A short-term reserve has no stock or bond percentages.
   | { readonly kind: "short-term-reserve" }
@@ -13,20 +13,22 @@ export type AllocationResult =
     readonly bondsPercent: number;
   };
 
-// Each row gives the stock percentage starting at the stated number of years.
+// A row covers years from `fromYearsIncluded` up to `untilYearsExcluded`.
+// For example, the first row covers exactly 2 years and ends before 4 years.
 // `[...]` lists the rows. `const` keeps this name tied to that list.
 const allocationBands = [
-  { minimumYears: 2, stocksPercent: 15 },
-  { minimumYears: 4, stocksPercent: 30 },
-  { minimumYears: 7, stocksPercent: 50 },
-  { minimumYears: 10, stocksPercent: 60 },
-  { minimumYears: 15, stocksPercent: 80 },
-  { minimumYears: 20, stocksPercent: 90 },
-  { minimumYears: 25, stocksPercent: 100 },
+  { fromYearsIncluded: 2, untilYearsExcluded: 4, stocksPercent: 15 },
+  { fromYearsIncluded: 4, untilYearsExcluded: 7, stocksPercent: 30 },
+  { fromYearsIncluded: 7, untilYearsExcluded: 10, stocksPercent: 50 },
+  { fromYearsIncluded: 10, untilYearsExcluded: 15, stocksPercent: 60 },
+  { fromYearsIncluded: 15, untilYearsExcluded: 20, stocksPercent: 80 },
+  { fromYearsIncluded: 20, untilYearsExcluded: 25, stocksPercent: 90 },
+  // `Infinity` lets this row cover every allowed value from 25 through 100.
+  { fromYearsIncluded: 25, untilYearsExcluded: Infinity, stocksPercent: 100 },
 ] as const; // TypeScript reports attempts to change the list or its rows.
 
 // `export function` lets other files ask for an allocation.
-// `: AllocationResult` tells TypeScript to check the answer against those rules.
+// `: AllocationResult` tells TypeScript to check that the answer fits either case.
 export function calculateAllocationForHorizon(
   // `: number` expects a number of years. Fractions of a year are allowed.
   yearsUntilNeeded: number,
@@ -44,35 +46,23 @@ export function calculateAllocationForHorizon(
     );
   }
 
-  // `let` lets us replace the best match as we check more rows.
-  // `(typeof allocationBands)[number]` means a row from the list above.
-  // `undefined` means we have not found a match yet.
-  let bestBand: (typeof allocationBands)[number] | undefined;
-  // `for...of` checks each row in the list once.
+  // `for...of` checks the rows one at a time until a range matches.
   for (const band of allocationBands) {
+    // `&&` means the input must meet both the lower and upper limits.
     if (
-      // `>=` includes the exact starting year. `&&` requires both checks to pass.
-      yearsUntilNeeded >= band.minimumYears &&
-      // Take the first match or one that starts at a later year.
-      // With no match yet, `||` skips the comparison with the previous match.
-      (!bestBand || band.minimumYears > bestBand.minimumYears)
+      yearsUntilNeeded >= band.fromYearsIncluded &&
+      yearsUntilNeeded < band.untilYearsExcluded
     ) {
-      // Keep the matching row with the latest starting year so far.
-      bestBand = band;
+      // `return` ends the search as soon as the years fit a range.
+      return {
+        kind: "allocation",
+        stocksPercent: band.stocksPercent,
+        // Assign the rest to bonds so the two percentages add up to 100.
+        bondsPercent: 100 - band.stocksPercent,
+      };
     }
   }
 
   // Below two years, no row matches and the money goes into a reserve.
-  if (!bestBand) {
-    return { kind: "short-term-reserve" };
-  }
-
-  // A matching row gives a stock and bond split.
-  return {
-    kind: "allocation",
-    // Use the stock percentage from the matching row.
-    stocksPercent: bestBand.stocksPercent,
-    // Assign the rest to bonds so the two percentages add up to 100.
-    bondsPercent: 100 - bestBand.stocksPercent,
-  };
+  return { kind: "short-term-reserve" };
 }

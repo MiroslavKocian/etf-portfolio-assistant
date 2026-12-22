@@ -14,7 +14,7 @@ export type AllocationResult =
   };
 
 // A row covers years from `fromYearsIncluded` up to `untilYearsExcluded`.
-// For example, the first row covers exactly 2 years and ends before 4 years.
+// The first row covers every value from 2 years up to, but excluding, 4 years.
 // `[...]` lists the rows. `const` keeps this name tied to that list.
 const allocationBands = [
   { fromYearsIncluded: 2, untilYearsExcluded: 4, stocksPercent: 15 },

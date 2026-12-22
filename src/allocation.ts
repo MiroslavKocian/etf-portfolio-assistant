@@ -66,4 +66,3 @@ export function calculateAllocationForHorizon(
   // Below two years, no row matches and the money goes into a reserve.
   return { kind: "short-term-reserve" };
 }
-a

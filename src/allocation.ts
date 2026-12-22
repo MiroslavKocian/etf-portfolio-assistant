@@ -7,13 +7,13 @@ export type AllocationResult =
   };
 
 const allocationBands = [
-  { minimumYears: 25, stocksPercent: 100 },
-  { minimumYears: 20, stocksPercent: 90 },
-  { minimumYears: 15, stocksPercent: 80 },
-  { minimumYears: 10, stocksPercent: 60 },
-  { minimumYears: 7, stocksPercent: 50 },
-  { minimumYears: 4, stocksPercent: 30 },
   { minimumYears: 2, stocksPercent: 15 },
+  { minimumYears: 4, stocksPercent: 30 },
+  { minimumYears: 7, stocksPercent: 50 },
+  { minimumYears: 10, stocksPercent: 60 },
+  { minimumYears: 15, stocksPercent: 80 },
+  { minimumYears: 20, stocksPercent: 90 },
+  { minimumYears: 25, stocksPercent: 100 },
 ] as const;
 
 export function calculateAllocationForHorizon(
@@ -28,16 +28,23 @@ export function calculateAllocationForHorizon(
     );
   }
 
-  const band = allocationBands.find(({ minimumYears }) =>
-    yearsUntilNeeded >= minimumYears
-  );
-  if (!band) {
+  let bestBand: (typeof allocationBands)[number] | undefined;
+  for (const band of allocationBands) {
+    if (
+      yearsUntilNeeded >= band.minimumYears &&
+      (!bestBand || band.minimumYears > bestBand.minimumYears)
+    ) {
+      bestBand = band;
+    }
+  }
+
+  if (!bestBand) {
     return { kind: "short-term-reserve" };
   }
 
   return {
     kind: "allocation",
-    stocksPercent: band.stocksPercent,
-    bondsPercent: 100 - band.stocksPercent,
+    stocksPercent: bestBand.stocksPercent,
+    bondsPercent: 100 - bestBand.stocksPercent,
   };
 }

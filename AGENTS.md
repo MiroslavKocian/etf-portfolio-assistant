@@ -56,3 +56,61 @@
 * **Explain the why** — When suggesting something non-obvious, explain the reasoning.
 * **Surface tradeoffs** — Name what is being traded away, not just what was chosen.
 * **English everywhere** — Use only English in code, comments, everywhere.
+
+## Verification
+* **Project commands** — Run the checks for each affected language. Follow the project's documented or CI-configured commands when they differ from the commands below.
+* **Check-only commands** — Use lint and formatting commands without automatic fixes when verifying changes.
+* **Python with Ruff** — Use these settings in `pyproject.toml` when configuring Ruff. The `E` rule group includes `E501`, which checks line length.
+
+  ```toml
+  [tool.ruff]
+  line-length = 88
+
+  [tool.ruff.lint]
+  select = ["E", "F", "I", "B", "UP"]
+  ```
+
+  Run the lint and formatting checks:
+
+  ```sh
+  ruff check .
+  ruff format --check .
+  ```
+
+  Run the project's test suite with its configured runner (`pytest` for pytest projects).
+
+  Use Pyright as the default Python type checker. Run it from the project root:
+
+  ```sh
+  pyright
+  ```
+
+  If the project already uses a different type checker, run its configured command.
+
+* **TypeScript with Deno** — Use these settings in `deno.json` to make Deno's defaults explicit when configuring the project.
+
+  ```json
+  {
+    "lint": {
+      "rules": {
+        "tags": ["recommended"]
+      }
+    },
+    "fmt": {
+      "lineWidth": 80
+    }
+  }
+  ```
+
+  Run these commands when the source and tests are under `src/`:
+
+  ```sh
+  deno lint src/
+  deno fmt --check src/
+  deno test src/
+  ```
+
+  If the test run does not type-check all changed TypeScript files, pass the remaining files to `deno check`.
+
+* **Other languages or runtimes** — Run the project's configured lint, formatting, test, and type-check commands where available.
+* **Report results** — State which checks ran, whether they passed, and anything you could not verify.

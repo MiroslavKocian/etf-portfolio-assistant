@@ -60,6 +60,7 @@
 
 ## Comments
 * **Assume a new reader** — Explain the code so someone unfamiliar with the project or programming language can follow it.
+* **Avoid programming-language jargon** — Use everyday English to explain what the code does. When a keyword or symbol needs an explanation, quote it and describe what it does in that line. For example, say “which fields the result contains” instead of “the result's shape.”
 * **Explain each meaningful step** — Use short, plain-English comments for individual lines or small blocks. State what the step does and why it matters when the reason is known.
 * **Explain unfamiliar syntax on first use** — Briefly explain language features that a new reader might need help with, such as type annotations, operators, or functions passed as arguments.
 * **Introduce tools and imports** — At their first meaningful use, explain what an imported module or runtime tool provides and how the file uses it.

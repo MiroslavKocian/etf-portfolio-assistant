@@ -13,18 +13,17 @@ export type AllocationResult =
     readonly bondsPercent: number;
   };
 
-// A row covers years from `fromYearsIncluded` up to `untilYearsExcluded`.
-// The first row covers every value from 2 years up to, but excluding, 4 years.
+// Both bounds include the stated number of completed whole years.
+// The first row covers 2 or 3 completed years. A value of 3.99 counts as 3.
 // `[...]` lists the rows. `const` keeps this name tied to that list.
 const allocationBands = [
-  { fromYearsIncluded: 2, untilYearsExcluded: 4, stocksPercent: 15 },
-  { fromYearsIncluded: 4, untilYearsExcluded: 7, stocksPercent: 30 },
-  { fromYearsIncluded: 7, untilYearsExcluded: 10, stocksPercent: 50 },
-  { fromYearsIncluded: 10, untilYearsExcluded: 15, stocksPercent: 60 },
-  { fromYearsIncluded: 15, untilYearsExcluded: 20, stocksPercent: 80 },
-  { fromYearsIncluded: 20, untilYearsExcluded: 25, stocksPercent: 90 },
-  // `Infinity` lets this row cover every allowed value from 25 through 100.
-  { fromYearsIncluded: 25, untilYearsExcluded: Infinity, stocksPercent: 100 },
+  { fromYearsIncluded: 2, untilYearsIncluded: 3, stocksPercent: 15 },
+  { fromYearsIncluded: 4, untilYearsIncluded: 6, stocksPercent: 30 },
+  { fromYearsIncluded: 7, untilYearsIncluded: 9, stocksPercent: 50 },
+  { fromYearsIncluded: 10, untilYearsIncluded: 14, stocksPercent: 60 },
+  { fromYearsIncluded: 15, untilYearsIncluded: 19, stocksPercent: 80 },
+  { fromYearsIncluded: 20, untilYearsIncluded: 24, stocksPercent: 90 },
+  { fromYearsIncluded: 25, untilYearsIncluded: 100, stocksPercent: 100 },
 ] as const; // TypeScript reports attempts to change the list or its rows.
 
 // `export function` lets other files ask for an allocation.
@@ -46,12 +45,15 @@ export function calculateAllocationForHorizon(
     );
   }
 
+  // `Math.floor` rounds down to the number of completed whole years.
+  const completedYears = Math.floor(yearsUntilNeeded);
+
   // `for...of` checks the rows one at a time until a range matches.
   for (const band of allocationBands) {
-    // `&&` means the input must meet both the lower and upper limits.
+    // `>=` and `<=` include both ends. `&&` requires both checks to pass.
     if (
-      yearsUntilNeeded >= band.fromYearsIncluded &&
-      yearsUntilNeeded < band.untilYearsExcluded
+      completedYears >= band.fromYearsIncluded &&
+      completedYears <= band.untilYearsIncluded
     ) {
       // `return` ends the search as soon as the years fit a range.
       return {

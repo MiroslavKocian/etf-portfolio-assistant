@@ -1,12 +1,12 @@
 {
   "name": "etf-portfolio-assistant",
   "version": "1.0.0",
-  "description": "",
+  "description": "A local React app for exploring model stock and bond allocations.",
   "private": true,
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "deno test src/"
+    "test": "deno lint src/ tests/ playwright.config.mts && deno fmt --check src/ tests/ playwright.config.mts && deno test src/ && playwright test"
   },
   "repository": {
     "type": "git",
@@ -25,6 +25,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

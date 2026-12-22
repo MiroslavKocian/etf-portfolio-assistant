@@ -1,11 +1,19 @@
 {
+  // This file tells TypeScript which files to check and what rules to use.
   "compilerOptions": {
+    // ES2022 sets the JavaScript version. DOM adds browser names like document.
     "target": "ES2022",
     "lib": ["ES2022", "DOM"],
+    // Use modern import and export syntax and find imports the way Vite does.
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    // Let imports name .ts files directly so Deno and Vite can use the same code.
+    "allowImportingTsExtensions": true,
+    // Let TypeScript read React markup like <h1>...</h1> in a .tsx file.
     "jsx": "react-jsx",
+    // Require checks for missing values, such as a missing root element.
     "strict": true
   },
+  // Check the React files anywhere under src and the Vite settings file.
   "include": ["src/**/*.tsx", "vite.config.mts"]
 }

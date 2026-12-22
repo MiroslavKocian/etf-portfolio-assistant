@@ -44,6 +44,7 @@
 * **Done means working, not elegant** — A task is done when the request is satisfied and nothing previously working is broken.
 
 ## Scope Control
+* **Explicit edit requests only** — Modify project files only when the user explicitly asks for edits. Treat questions, reviews, and requests for suggestions as read-only unless the user also asks for changes.
 * **Strict scope** — Do not add, remove, or refactor anything outside the explicit request.
 * **Flag, don't fix** — If something broken is spotted nearby, note it, don't silently fix it.
 * **Smallest viable change** — Prefer the minimal change that solves the problem.
@@ -56,6 +57,15 @@
 * **Explain the why** — When suggesting something non-obvious, explain the reasoning.
 * **Surface tradeoffs** — Name what is being traded away, not just what was chosen.
 * **English everywhere** — Use only English in code, comments, everywhere.
+
+## Comments
+* **Assume a new reader** — Explain the code so someone unfamiliar with the project or programming language can follow it.
+* **Explain each meaningful step** — Use short, plain-English comments for individual lines or small blocks. State what the step does and why it matters when the reason is known.
+* **Explain unfamiliar syntax on first use** — Briefly explain language features that a new reader might need help with, such as type annotations, operators, or functions passed as arguments.
+* **Introduce tools and imports** — At their first meaningful use, explain what an imported module or runtime tool provides and how the file uses it.
+* **Group repeated patterns** — Use one comment for rows that follow the same rule. Give a row its own comment when it has a distinct purpose, exception, or reason.
+* **Make assumptions explicit** — State boundaries, units, defaults, and edge cases that affect behavior. For example, say whether a threshold includes the exact value.
+* **Keep comments accurate** — Update comments when the code changes. Explain confirmed behavior and avoid guessing why a decision was made.
 
 ## Verification
 * **Project commands** — Run the checks for each affected language. Follow the project's documented or CI-configured commands when they differ from the commands below.

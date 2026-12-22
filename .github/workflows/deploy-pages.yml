@@ -7,16 +7,13 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Allow this workflow to read the code and publish the site.
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
-    environment: github-pages
+    permissions:
+      contents: read
+      pages: read
+
     steps:
       - name: Get the project files
         uses: actions/checkout@v7
@@ -29,7 +26,7 @@ jobs:
       - name: Install the project's packages
         run: npm ci
 
-      # The website lives under /etf-portfolio-assistant/ on GitHub Pages.
+      # Tell Vite that the website lives under /etf-portfolio-assistant/.
       - name: Build the website
         run: npm run build -- --base=/etf-portfolio-assistant/
 
@@ -41,5 +38,15 @@ jobs:
         with:
           path: dist
 
+  publish:
+    # Wait for the build job to finish uploading the website files.
+    needs: build
+    runs-on: ubuntu-latest
+    environment: github-pages
+    permissions:
+      pages: write
+      id-token: write
+
+    steps:
       - name: Publish the website
         uses: actions/deploy-pages@v5

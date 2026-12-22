@@ -1,0 +1,45 @@
+# Build the app and publish it on GitHub Pages.
+name: Publish ETF Portfolio Assistant
+
+# Run when main receives a push or when you start the workflow manually.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Allow this workflow to read the code and publish the site.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - name: Get the project files
+        uses: actions/checkout@v7
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+
+      - name: Install the project's packages
+        run: npm ci
+
+      # The website lives under /etf-portfolio-assistant/ on GitHub Pages.
+      - name: Build the website
+        run: npm run build -- --base=/etf-portfolio-assistant/
+
+      - name: Prepare GitHub Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload the finished website files
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+      - name: Publish the website
+        uses: actions/deploy-pages@v5

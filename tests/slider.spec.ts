@@ -9,10 +9,13 @@ import { calculateAllocationForHorizon } from "../src/allocation.ts";
 const sliderLabel = "How many years until you first need this money?";
 
 // `{ page }` gives the test the browser tab supplied by Playwright.
-test("shows the correct allocation at every whole-year value", async ({ page }) => {
+test("shows the correct text and bar at every whole-year value", async ({ page }) => {
   // `await` waits for the page to open before we look for the slider.
   await page.goto("/");
   const slider = page.getByRole("slider", { name: sliderLabel });
+  const bar = page.locator(".allocation-bar");
+  const stocks = bar.locator(".allocation-stocks");
+  const bonds = bar.locator(".allocation-bonds");
 
   // Start at zero and use the keyboard to move one year at a time through 100.
   for (let years = 0; years <= 100; years++) {
@@ -24,7 +27,37 @@ test("shows the correct allocation at every whole-year value", async ({ page }) 
 
     // Check both the slider's value and the answer a visitor can see.
     await expect(slider).toHaveValue(String(years));
+    await expect(page.locator("output")).toHaveText(
+      `${years} ${years === 1 ? "year" : "years"}`,
+    );
     await expect(page.getByText(expectedText, { exact: true })).toBeVisible();
+
+    if (result.kind === "short-term-reserve") {
+      // The reserve has no stock or bond split to show.
+      await expect(bar).toHaveCount(0);
+    } else {
+      await expect(bar).toBeVisible();
+      // `evaluate` measures the width Chrome drew, including a zero-width part.
+      const barWidth = await bar.evaluate((element) =>
+        element.getBoundingClientRect().width
+      );
+      const stocksWidth = await stocks.evaluate((element) =>
+        element.getBoundingClientRect().width
+      );
+      const bondsWidth = await bonds.evaluate((element) =>
+        element.getBoundingClientRect().width
+      );
+      // Compare to one decimal place because Chrome can draw part of a pixel.
+      expect(stocksWidth, `Stock width at ${years} years`).toBeCloseTo(
+        barWidth * result.stocksPercent / 100,
+        1,
+      );
+      expect(bondsWidth, `Bond width at ${years} years`).toBeCloseTo(
+        barWidth * result.bondsPercent / 100,
+        1,
+      );
+    }
+
     if (years < 100) {
       await slider.press("ArrowRight");
     }

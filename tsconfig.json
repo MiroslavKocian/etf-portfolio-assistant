@@ -9,6 +9,8 @@
     "moduleResolution": "Bundler",
     // Let imports name .ts files directly so Deno and Vite can use the same code.
     "allowImportingTsExtensions": true,
+    // TypeScript checks the code. Vite writes the JavaScript files.
+    "noEmit": true,
     // Let TypeScript read React markup like <h1>...</h1> in a .tsx file.
     "jsx": "react-jsx",
     // Require checks for missing values, such as a missing root element.

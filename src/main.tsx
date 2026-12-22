@@ -19,17 +19,13 @@ function AllocationPage() {
 
   // Calculate the result again each time React shows a new slider value.
   const result = calculateAllocationForHorizon(yearsUntilNeeded);
-  // `kind` tells us whether to show the reserve label or both percentages.
-  // Inside backticks, `${...}` inserts each percentage into the text.
-  const resultText = result.kind === "short-term-reserve"
-    ? "Short-term reserve"
-    : `${result.stocksPercent}% stocks, ${result.bondsPercent}% bonds`;
 
   // `<main>` groups the content, and `<h1>` marks the main heading.
   // `htmlFor` links the question and the displayed number to this slider.
   // `type="range"` makes a slider. It moves in whole years from 0 through 100.
   // `onChange` runs after each move and saves the slider's `valueAsNumber`.
   // `{...}` puts the saved value into the slider and the number beside it.
+  // `{/* ... */}` adds a comment inside the page markup.
   return (
     <main>
       <h1>ETF Portfolio Assistant</h1>
@@ -51,7 +47,35 @@ function AllocationPage() {
       <output htmlFor="years-until-needed">
         {yearsUntilNeeded} {yearLabel}
       </output>
-      <p>{resultText}</p>
+      {/* `kind` tells us whether to show the reserve label or the bar. */}
+      {result.kind === "short-term-reserve"
+        ? <p>Short-term reserve</p>
+        : (
+          <section className="allocation-result" aria-label="Model allocation">
+            {/* `className` applies the matching color from allocation.css. */}
+            <p>
+              <span className="allocation-stocks-label">
+                {result.stocksPercent}% stocks
+              </span>
+              {", "}
+              <span className="allocation-bonds-label">
+                {result.bondsPercent}% bonds
+              </span>
+            </p>
+            {/* `aria-hidden` lets screen readers use the text labels instead. */}
+            <div className="allocation-bar" aria-hidden="true">
+              {/* `style` sets each width. `${...}` inserts its number. */}
+              <div
+                className="allocation-stocks"
+                style={{ width: `${result.stocksPercent}%` }}
+              />
+              <div
+                className="allocation-bonds"
+                style={{ width: `${result.bondsPercent}%` }}
+              />
+            </div>
+          </section>
+        )}
     </main>
   );
 }

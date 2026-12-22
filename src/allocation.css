@@ -1,0 +1,31 @@
+/* Set the size of the bar and use the same colors for its labels. */
+.allocation-result {
+  --stocks-color: #1d4ed8;
+  --bonds-color: #a04716;
+  max-width: 28rem;
+}
+
+/* `display: flex` places the two parts next to each other. */
+.allocation-bar {
+  display: flex;
+  height: 0.875rem;
+  overflow: hidden;
+  border-radius: 0.5rem;
+}
+
+/* `var(...)` looks up the color named above for each investment type. */
+.allocation-stocks {
+  background-color: var(--stocks-color);
+}
+
+.allocation-bonds {
+  background-color: var(--bonds-color);
+}
+
+.allocation-stocks-label {
+  color: var(--stocks-color);
+}
+
+.allocation-bonds-label {
+  color: var(--bonds-color);
+}

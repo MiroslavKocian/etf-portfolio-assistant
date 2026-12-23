@@ -1,3 +1,16 @@
+/* Keep the checklist lines short enough to read on a wide screen. */
+.investment-checklist {
+  max-width: 40rem;
+}
+
+/* Put each checkbox next to its text and leave space between items. */
+.investment-checklist label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
 /* Set the size of the bar and use the same colors for its labels. */
 .allocation-result {
   --stocks-color: #1d4ed8;

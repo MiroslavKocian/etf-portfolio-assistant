@@ -51,7 +51,9 @@ npm.cmd run dev
 ```
 
 Open the **Local** address printed in the terminal. Keep that terminal open
-while you use the page. Move the slider and check these results.
+while you use the page. Read and tick every checklist item, then click **I’ve
+read the checklist. Show me the calculator.** Move the slider and check these
+results.
 
 | Slider   | Expected result       |
 | -------- | --------------------- |

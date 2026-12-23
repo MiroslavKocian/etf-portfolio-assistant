@@ -1,17 +1,77 @@
-// These tests move the slider in Chrome and check what the page displays.
+// These tests check the checklist and move the slider in Chrome.
 
 // `test` runs each check in a browser tab. `expect` checks what the tab shows.
-import { expect, test } from "@playwright/test";
+// `type Page` describes the browser tab we pass to the checklist helper.
+import { expect, type Page, test } from "@playwright/test";
 // Use the calculation covered by the unit tests to find the expected split.
 import { calculateAllocationForHorizon } from "../src/allocation.ts";
 
 // Find the slider by the question that labels it for the user.
-const sliderLabel = "How many years until you first need this money?";
+const sliderLabel = "How many years until I first need this money?";
+const continueLabel = "I’ve read the checklist. Show me the calculator.";
+
+// `beforeEach` opens a fresh copy of the page before every test.
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+});
+
+// Open the calculator through the checklist, the same way a visitor does.
+async function openCalculator(page: Page) {
+  const checkboxes = page.getByRole("checkbox");
+  await expect(checkboxes).toHaveCount(6);
+  for (const checkbox of await checkboxes.all()) {
+    await checkbox.check();
+  }
+  await page.getByRole("button", { name: continueLabel }).click();
+}
+
+test("opens the calculator only after every item is checked and I continue", async ({ page }) => {
+  const checkboxes = page.getByRole("checkbox");
+  const continueButton = page.getByRole("button", { name: continueLabel });
+  const slider = page.getByRole("slider", { name: sliderLabel });
+
+  await expect(checkboxes).toHaveCount(6);
+  await expect(continueButton).toHaveCount(0);
+  await expect(slider).toHaveCount(0);
+
+  // The final checkmark reveals the button, and the calculator still waits.
+  for (const checkbox of await checkboxes.all()) {
+    await checkbox.check();
+  }
+  await expect(continueButton).toBeVisible();
+  await expect(slider).toHaveCount(0);
+
+  // Each item is required. Uncheck and restore each one in turn.
+  for (const checkbox of await checkboxes.all()) {
+    await checkbox.uncheck();
+    await expect(continueButton).toHaveCount(0);
+    await checkbox.check();
+    await expect(continueButton).toBeVisible();
+  }
+
+  await continueButton.click();
+  await expect(slider).toBeFocused();
+  // The checklist stays on the page after the calculator opens.
+  await expect(checkboxes).toHaveCount(6);
+  for (const checkbox of await checkboxes.all()) {
+    await expect(checkbox).toBeVisible();
+    await expect(checkbox).toBeChecked();
+  }
+
+  // Unchecking an item closes the calculator and requires a new confirmation.
+  await checkboxes.first().uncheck();
+  await expect(slider).toHaveCount(0);
+  await expect(continueButton).toHaveCount(0);
+  await checkboxes.first().check();
+  await expect(slider).toHaveCount(0);
+  await continueButton.click();
+  await expect(slider).toBeVisible();
+});
 
 // `{ page }` gives the test the browser tab supplied by Playwright.
 test("shows the correct text and bar at every whole-year value", async ({ page }) => {
-  // `await` waits for the page to open before we look for the slider.
-  await page.goto("/");
+  // `await` waits for the checklist to finish before we use the slider.
+  await openCalculator(page);
   const slider = page.getByRole("slider", { name: sliderLabel });
   const bar = page.locator(".allocation-bar");
   const stocks = bar.locator(".allocation-stocks");
@@ -65,7 +125,7 @@ test("shows the correct text and bar at every whole-year value", async ({ page }
 });
 
 test("keeps slider input within zero to one hundred whole years", async ({ page }) => {
-  await page.goto("/");
+  await openCalculator(page);
   const slider = page.getByRole("slider", { name: sliderLabel });
 
   // The browser uses min, max, and step to limit what visitors can select.

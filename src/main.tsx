@@ -3,15 +3,112 @@
 // Let Deno's checker recognize browser features such as `document`.
 /// <reference lib="dom" />
 
-// `useState` lets React remember the selected number of years.
+// `useState` lets React remember checkmarks and the selected number of years.
 import { useState } from "react";
 // `createRoot` connects React to the box named `root` in `index.html`.
 import { createRoot } from "react-dom/client";
 // Reuse the calculation in `allocation.ts` for every slider value.
 import { calculateAllocationForHorizon } from "./allocation.ts";
 
-// `AllocationPage` describes the part of the page that React can update.
+// Each row supplies a heading and explanation for one checkbox.
+const checklistItems = [
+  {
+    title: "Insurance",
+    description:
+      "I review what my insurance covers and look for gaps that matter to me.",
+  },
+  {
+    title: "Retirement savings",
+    description:
+      "I review how much I’m saving for retirement and whether my employer contributes.",
+  },
+  {
+    title: "Net worth and budget",
+    description:
+      "I subtract what I owe from what I own. I also compare my monthly take-home income with my spending, including bills that come up irregularly.",
+  },
+  {
+    title: "Emergency fund",
+    description:
+      "I aim to keep about six months of essential expenses in savings I can access quickly.",
+  },
+  {
+    title: "Debt",
+    description:
+      "I list my debts and their interest rates. I prioritise paying down debt that charges more than 6% a year.",
+  },
+  {
+    title: "Live below my means",
+    description:
+      "I aim to spend less than I earn. I set aside money I’ll need soon and invest what I can leave invested for the long term.",
+  },
+];
+
+// `AllocationPage` keeps the checklist visible above the calculator.
 function AllocationPage() {
+  // The brackets name the current values and the functions that change them.
+  // `map` gives every item the same starting value of `false`, or unchecked.
+  const [checkedItems, setCheckedItems] = useState(
+    () => checklistItems.map(() => false),
+  );
+  const [calculatorOpen, setCalculatorOpen] = useState(false);
+  // `every` gives `true` only when each item is checked.
+  const allItemsChecked = checkedItems.every((isChecked) => isChecked);
+
+  // `<main>` groups the content, and `<h1>` marks the main heading.
+  // `{/* ... */}` adds a comment inside the page markup.
+  return (
+    <main>
+      <h1>ETF Portfolio Assistant</h1>
+      <p>
+        I built this free demo to showcase my programming skills. I’m sharing
+        how I review my own finances and how I use a simple model to explore a
+        stock-and-bond split. I’m sharing both for educational purposes only.
+      </p>
+      <fieldset className="investment-checklist">
+        {/* `legend` gives the group of checkboxes a name. */}
+        <legend>What I review before I invest</legend>
+        {checklistItems.map((item, itemIndex) => (
+          // `key` tells React which row this is. The label is clickable.
+          <label key={item.title}>
+            <input
+              type="checkbox"
+              checked={checkedItems[itemIndex]}
+              onChange={(event) => {
+                // Save this checkmark and keep the others as they were.
+                const isChecked = event.currentTarget.checked;
+                setCheckedItems((previousItems) =>
+                  previousItems.map((previousValue, previousIndex) =>
+                    previousIndex === itemIndex ? isChecked : previousValue
+                  )
+                );
+                // Close the calculator when the checklist changes.
+                setCalculatorOpen(false);
+              }}
+            />
+            <span>
+              <strong>{item.title}.</strong> {item.description}
+            </span>
+          </label>
+        ))}
+        {/* `&&` requires all boxes checked and the calculator still closed. */}
+        {allItemsChecked && !calculatorOpen && (
+          <button
+            type="button"
+            onClick={() => setCalculatorOpen(true)}
+          >
+            I’ve read the checklist. Show me the calculator.
+          </button>
+        )}
+      </fieldset>
+      {/* Keep the checklist above the calculator when it opens. */}
+      {calculatorOpen && <AllocationCalculator />}
+    </main>
+  );
+}
+
+// `AllocationCalculator` updates the result as the visitor moves the slider.
+function AllocationCalculator() {
   // The brackets name the current value and the way to change it. Start at 0.
   const [yearsUntilNeeded, setYearsUntilNeeded] = useState(0);
   // `?` picks "year" for exactly 1 and "years" for every other number.
@@ -20,23 +117,26 @@ function AllocationPage() {
   // Calculate the result again each time React shows a new slider value.
   const result = calculateAllocationForHorizon(yearsUntilNeeded);
 
-  // `<main>` groups the content, and `<h1>` marks the main heading.
   // `htmlFor` links the question and the displayed number to this slider.
   // `type="range"` makes a slider. It moves in whole years from 0 through 100.
   // `onChange` runs after each move and saves the slider's `valueAsNumber`.
   // `{...}` puts the saved value into the slider and the number beside it.
-  // `{/* ... */}` adds a comment inside the page markup.
   return (
-    <main>
-      <h1>ETF Portfolio Assistant</h1>
+    <section aria-label="Allocation calculator">
       <p>
         <label htmlFor="years-until-needed">
-          How many years until you first need this money?
+          How many years until I first need this money?
         </label>
       </p>
+      <p>
+        I move the slider to see how the example stock-and-bond split changes
+        with the number of years I select.
+      </p>
+      {/* `autoFocus` puts keyboard focus on the slider when it first appears. */}
       <input
         id="years-until-needed"
         type="range"
+        autoFocus
         min={0}
         max={100}
         step={1}
@@ -47,6 +147,7 @@ function AllocationPage() {
       <output htmlFor="years-until-needed">
         {yearsUntilNeeded} {yearLabel}
       </output>
+      <h2>My illustrative allocation</h2>
       {/* `kind` tells us whether to show the reserve label or the bar. */}
       {result.kind === "short-term-reserve"
         ? <p>Short-term reserve</p>
@@ -76,7 +177,7 @@ function AllocationPage() {
             </div>
           </section>
         )}
-    </main>
+    </section>
   );
 }
 

@@ -7,8 +7,13 @@
 import { useState } from "react";
 // `createRoot` connects React to the box named `root` in `index.html`.
 import { createRoot } from "react-dom/client";
-// Reuse the calculation in `allocation.ts` for every slider value.
-import { calculateAllocationForHorizon } from "./allocation.ts";
+// Load the questions and the rules that add their points to the slider result.
+import {
+  allocationQuestions,
+  calculateQuestionnaireAllocation,
+} from "./allocation-questionnaire.ts";
+// Use the same maximum for the slider and the allocation calculation.
+import { maximumHorizonYears } from "./allocation.ts";
 
 // Each row supplies a heading and explanation for one checkbox.
 const checklistItems = [
@@ -107,18 +112,24 @@ function AllocationPage() {
   );
 }
 
-// `AllocationCalculator` updates the result as the visitor moves the slider.
+// `AllocationCalculator` updates the result as the visitor changes an answer.
 function AllocationCalculator() {
   // The brackets name the current value and the way to change it. Start at 0.
   const [yearsUntilNeeded, setYearsUntilNeeded] = useState(0);
+  // `Record<string, string>` stores each selected answer under its question ID.
+  const [answers, setAnswers] = useState<Record<string, string>>({});
   // `?` picks "year" for exactly 1 and "years" for every other number.
   const yearLabel = yearsUntilNeeded === 1 ? "year" : "years";
+  // The final position represents money I do not expect to withdraw.
+  const horizonLabel = yearsUntilNeeded === maximumHorizonYears
+    ? "I would never need them"
+    : `${yearsUntilNeeded} ${yearLabel}`;
 
-  // Calculate the result again each time React shows a new slider value.
-  const result = calculateAllocationForHorizon(yearsUntilNeeded);
+  // Use the latest slider value and answers to calculate the split.
+  const result = calculateQuestionnaireAllocation(yearsUntilNeeded, answers);
 
   // `htmlFor` links the question and the displayed number to this slider.
-  // `type="range"` makes a slider. It moves in whole years from 0 through 100.
+  // `type="range"` makes a slider. It moves in whole years from 0 through 50.
   // `onChange` runs after each move and saves the slider's `valueAsNumber`.
   // `{...}` puts the saved value into the slider and the number beside it.
   return (
@@ -132,26 +143,60 @@ function AllocationCalculator() {
         I move the slider to see how the example stock-and-bond split changes
         with the number of years I select.
       </p>
-      {/* `autoFocus` puts keyboard focus on the slider when it first appears. */}
+      {/* `autoFocus` focuses the slider. `aria-valuetext` reads its label aloud. */}
       <input
         id="years-until-needed"
         type="range"
         autoFocus
         min={0}
-        max={100}
+        max={maximumHorizonYears}
         step={1}
         value={yearsUntilNeeded}
+        aria-valuetext={horizonLabel}
         onChange={(event) =>
           setYearsUntilNeeded(event.currentTarget.valueAsNumber)}
       />
       <output htmlFor="years-until-needed">
-        {yearsUntilNeeded} {yearLabel}
+        {horizonLabel}
       </output>
+      <div className="allocation-questions">
+        {allocationQuestions.map((question) => (
+          <div key={question.id}>
+            <label htmlFor={question.id}>{question.question}</label>
+            {/* `in` checks whether this question has a scenario to read. */}
+            {"example" in question && (
+              <p id="risk-example">{question.example}</p>
+            )}
+            {/* A blank option adds zero points for this question. */}
+            <select
+              id={question.id}
+              aria-describedby={"example" in question
+                ? "risk-example"
+                : undefined}
+              value={answers[question.id] ?? ""}
+              onChange={(event) => {
+                const answer = event.currentTarget.value;
+                // `...` copies the other answers. Save this one by question ID.
+                setAnswers((previousAnswers) => ({
+                  ...previousAnswers,
+                  [question.id]: answer,
+                }));
+              }}
+            >
+              <option value="">Choose an answer</option>
+              {question.options.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        ))}
+      </div>
       <h2>My illustrative allocation</h2>
-      {/* `kind` tells us whether to show the reserve label or the bar. */}
-      {result.kind === "short-term-reserve"
-        ? <p>Short-term reserve</p>
-        : (
+      {/* Only split results have stock and bond percentages to show. */}
+      {result.kind === "allocation"
+        ? (
           <section className="allocation-result" aria-label="Model allocation">
             {/* `className` applies the matching color from allocation.css. */}
             <p>
@@ -175,7 +220,30 @@ function AllocationCalculator() {
                 style={{ width: `${result.bondsPercent}%` }}
               />
             </div>
+            <ul aria-label="Stock percentage breakdown">
+              <li>Starting stocks: {result.startingStocksPercent}%</li>
+              {result.adjustments.map((adjustment) => (
+                <li key={adjustment.title}>
+                  {adjustment.title}: {adjustment.points > 0 ? "+" : ""}
+                  {adjustment.points} points
+                </li>
+              ))}
+              {/* Show any change needed to keep the result within 0–100%. */}
+              {result.limitAdjustment !== 0 && (
+                <li>
+                  Stock limit: {result.limitAdjustment > 0 ? "+" : ""}
+                  {result.limitAdjustment} points
+                </li>
+              )}
+            </ul>
           </section>
+        )
+        : (
+          <p>
+            {result.kind === "short-term-savings"
+              ? "Short-term savings"
+              : "Short-term reserve"}
+          </p>
         )}
     </section>
   );

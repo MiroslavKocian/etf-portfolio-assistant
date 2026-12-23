@@ -77,8 +77,8 @@ test("shows the correct text and bar at every whole-year value", async ({ page }
   const stocks = bar.locator(".allocation-stocks");
   const bonds = bar.locator(".allocation-bonds");
 
-  // Start at zero and use the keyboard to move one year at a time through 100.
-  for (let years = 0; years <= 100; years++) {
+  // Start at zero and use the keyboard to move one year at a time through 50.
+  for (let years = 0; years <= 50; years++) {
     const result = calculateAllocationForHorizon(years);
     // Inside backticks, `${...}` inserts each percentage into the expected text.
     const expectedText = result.kind === "short-term-reserve"
@@ -88,7 +88,9 @@ test("shows the correct text and bar at every whole-year value", async ({ page }
     // Check both the slider's value and the answer a visitor can see.
     await expect(slider).toHaveValue(String(years));
     await expect(page.locator("output")).toHaveText(
-      `${years} ${years === 1 ? "year" : "years"}`,
+      years === 50
+        ? "I would never need them"
+        : `${years} ${years === 1 ? "year" : "years"}`,
     );
     await expect(page.getByText(expectedText, { exact: true })).toBeVisible();
 
@@ -118,19 +120,19 @@ test("shows the correct text and bar at every whole-year value", async ({ page }
       );
     }
 
-    if (years < 100) {
+    if (years < 50) {
       await slider.press("ArrowRight");
     }
   }
 });
 
-test("keeps slider input within zero to one hundred whole years", async ({ page }) => {
+test("keeps slider input within zero to fifty whole years", async ({ page }) => {
   await openCalculator(page);
   const slider = page.getByRole("slider", { name: sliderLabel });
 
   // The browser uses min, max, and step to limit what visitors can select.
   await expect(slider).toHaveAttribute("min", "0");
-  await expect(slider).toHaveAttribute("max", "100");
+  await expect(slider).toHaveAttribute("max", "50");
   await expect(slider).toHaveAttribute("step", "1");
 
   // Home and End go to the ends. Further arrow presses stay at those values.
@@ -139,5 +141,46 @@ test("keeps slider input within zero to one hundred whole years", async ({ page 
   await expect(slider).toHaveValue("0");
   await slider.press("End");
   await slider.press("ArrowRight");
-  await expect(slider).toHaveValue("100");
+  await expect(slider).toHaveValue("50");
+  await expect(slider).toHaveAttribute(
+    "aria-valuetext",
+    "I would never need them",
+  );
+});
+
+test("updates the bar and breakdown when I answer the questionnaire", async ({ page }) => {
+  await openCalculator(page);
+  const slider = page.getByRole("slider", { name: sliderLabel });
+  const goal = page.getByRole("combobox", { name: "What am I investing for?" });
+  const experience = page.getByRole("combobox", {
+    name: "What investing experience do I have?",
+  });
+  const risk = page.getByRole("combobox", {
+    name: "What would I do if my investment fell?",
+  });
+
+  // Select all three answers, then move to year ten using the arrow keys.
+  await goal.selectOption("fixed-date");
+  await experience.selectOption("new");
+  await risk.selectOption("unsure");
+  await expect(page.getByText("Short-term savings", { exact: true }))
+    .toBeVisible();
+  for (let year = 1; year <= 10; year++) await slider.press("ArrowRight");
+
+  const breakdown = page.getByRole("list", {
+    name: "Stock percentage breakdown",
+  });
+  await expect(page.getByText("30% stocks, 70% bonds", { exact: true }))
+    .toBeVisible();
+  await expect(breakdown.getByRole("listitem")).toHaveText([
+    "Starting stocks: 60%",
+    "Investment goal: -15 points",
+    "Investment experience: -5 points",
+    "Risk tolerance: -10 points",
+  ]);
+
+  // Clearing an answer removes its deduction while retaining the other answers.
+  await risk.selectOption("");
+  await expect(page.getByText("40% stocks, 60% bonds", { exact: true }))
+    .toBeVisible();
 });

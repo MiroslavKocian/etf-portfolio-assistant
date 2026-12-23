@@ -1,26 +1,32 @@
 # ETF Portfolio Assistant
 
-Move a slider to say how many years you have before you first need the money.
-The demo shows a short-term reserve below two years. From two years onward, it
-shows a model stock and bond split in a two-color bar.
+I built this free demo to showcase my programming skills. I’m sharing how I
+review my own finances and how I use a simple model to explore a stock-and-bond
+split. I’m sharing both for educational purposes only.
 
-## Run the demo on Windows
+I use the slider to say when I’ll first need the money. I choose a goal,
+describe my investing experience, and say how I would react to a drop. I can see
+how each answer changes the model allocation. For near-term goals, I may see a
+short-term savings or reserve result.
 
-### 1. Install the tools
+## How I run the demo on Windows
 
-Use the links below to install any tools you are missing.
+### 1. I install the tools
 
-- [Git](https://git-scm.com/install/windows) copies the project from GitHub.
-- [Node.js LTS](https://nodejs.org/en/download) runs the development tools and
-  includes npm, which installs the packages the project needs.
-- [Deno](https://docs.deno.com/runtime/getting_started/installation/) runs the
+I install any tools I’m missing using these links.
+
+- I use [Git](https://git-scm.com/install/windows) to copy the project from
+  GitHub.
+- I use [Node.js LTS](https://nodejs.org/en/download) to run the development
+  tools. It includes npm, which I use to install packages.
+- I use [Deno](https://docs.deno.com/runtime/getting_started/installation/) for
   code checks and allocation tests.
-- [Google Chrome](https://www.google.com/chrome/) runs the automated browser
-  tests.
+- I use [Google Chrome](https://www.google.com/chrome/) for the automated
+  browser tests.
 
-After installing, open PowerShell. If you already had VS Code open, restart it
-before opening a new terminal. Check that the tools are available by running
-these commands. Each should print its version.
+After installing, I open PowerShell. If VS Code was already open, I restart it
+before opening a new terminal. I run these commands to check the installed
+versions.
 
 ```powershell
 git --version
@@ -29,9 +35,9 @@ npm.cmd --version
 deno --version
 ```
 
-### 2. Get the code and install the packages
+### 2. I get the code and install the packages
 
-In PowerShell, start in the folder where you want to keep the project.
+In PowerShell, I start in the folder where I want to keep the project.
 
 ```powershell
 git clone https://github.com/MiroslavKocian/etf-portfolio-assistant.git
@@ -39,21 +45,23 @@ Set-Location etf-portfolio-assistant
 npm.cmd ci
 ```
 
-`git clone` creates a local copy. `Set-Location` moves into that folder.
-`npm.cmd ci` installs the exact package versions recorded in
-`package-lock.json`. If you already have the project, open a terminal in its
-folder and start with `npm.cmd ci`.
+I use `git clone` to make a local copy, `Set-Location` to move into its folder,
+and `npm.cmd ci` to install the versions recorded in `package-lock.json`. If I
+already have the project, I open a terminal in its folder and start with
+`npm.cmd ci`.
 
-### 3. Open and try the demo
+### 3. I open and try the demo
 
 ```powershell
 npm.cmd run dev
 ```
 
-Open the **Local** address printed in the terminal. Keep that terminal open
-while you use the page. Read and tick every checklist item, then click **I’ve
-read the checklist. Show me the calculator.** Move the slider and check these
-results.
+I open the **Local** address from the terminal and keep the terminal running
+while I use the page. I read and tick every checklist item, then click **I’ve
+read the checklist. Show me the calculator.** I leave the three questions
+unanswered when I check the starting splits below. When I answer the questions,
+I can see the stock share change by percentage points. For a fixed expense due
+within three whole years, I see **Short-term savings**.
 
 | Slider   | Expected result       |
 | -------- | --------------------- |
@@ -83,40 +91,44 @@ results.
 | 23 years | 90% stocks, 10% bonds |
 | 24 years | 90% stocks, 10% bonds |
 | 25 years | 100% stocks, 0% bonds |
-| 50 years | 100% stocks, 0% bonds |
 
-Every slider position from 26 through 100 gives the same result as 50 years.
+My slider goes from 0 to 50. From 26 through 49 years, I see the same starting
+split as I do at 25 years. At position 50, I see **I would never need them** and
+the same starting split of 100% stocks and 0% bonds.
 
-Press **Ctrl+C** in the terminal running Vite when you want to stop the demo.
+I press **Ctrl+C** in the terminal running Vite when I want to stop the demo.
 
-### 4. Run the automated checks
+### 4. I run the automated checks
 
-Use a second PowerShell terminal in the project folder if the demo is still
+I use a second PowerShell terminal in the project folder if the demo is still
 running.
 
 ```powershell
 npm.cmd test
 ```
 
-This checks for common code mistakes and formatting issues, runs the allocation
-tests in Deno, and opens Chrome in the background for the browser tests. The
-browser tests check the displayed allocation and bar at every whole-year value
-from 0 to 100. The command succeeds when all checks and tests pass.
+I use this command to check for common code mistakes and formatting issues, run
+the allocation tests in Deno, and run browser tests in Chrome. I check the
+displayed allocation and bar at every slider position from 0 to 50. I look for
+all checks and tests to pass.
 
-### 5. Build the website files
+### 5. I build the website files
 
 ```powershell
 npm.cmd run build
 ```
 
-TypeScript checks the code and Vite writes the finished website files to
-`dist/`. Use `npm.cmd run dev` whenever you want to make changes and see them
-locally.
+I use this command to check the code with TypeScript and have Vite write the
+finished website files to `dist/`. I use `npm.cmd run dev` when I want to see my
+changes locally.
 
-## Where to look in the code
+## Where I keep the code
 
-- [`src/main.tsx`](src/main.tsx) shows the question, slider, and result.
-- [`src/allocation.ts`](src/allocation.ts) holds the table of year ranges and
-  calculates the stock and bond percentages.
-- [`src/allocation.css`](src/allocation.css) sets the size and colors of the
-  bar.
+- I build the checklist, slider, questions, and result in
+  [`src/main.tsx`](src/main.tsx).
+- I keep the year ranges and starting split in
+  [`src/allocation.ts`](src/allocation.ts).
+- I keep the questions and adjustments in
+  [`src/allocation-questionnaire.ts`](src/allocation-questionnaire.ts).
+- I set the size and colors of the bar in
+  [`src/allocation.css`](src/allocation.css).

@@ -27,7 +27,7 @@ const allocationCases = [
   { horizons: [10, 14, 14.99], stocksPercent: 60, bondsPercent: 40 },
   { horizons: [15, 19, 19.99], stocksPercent: 80, bondsPercent: 20 },
   { horizons: [20, 24, 24.99], stocksPercent: 90, bondsPercent: 10 },
-  { horizons: [25, 50, 50.5, 99.99, 100], stocksPercent: 100, bondsPercent: 0 },
+  { horizons: [25, 30, 49.5, 49.99, 50], stocksPercent: 100, bondsPercent: 0 },
 ];
 
 // The braces give each value from the row its own name for use in the test.
@@ -51,8 +51,8 @@ for (const { horizons, stocksPercent, bondsPercent } of allocationCases) {
 
 // Check the result kind and allocation total for every allowed whole year.
 Deno.test("returns the right result kind and total for every whole year", () => {
-  // Start at zero, continue through 100, and add one with `++` after each pass.
-  for (let yearsUntilNeeded = 0; yearsUntilNeeded <= 100; yearsUntilNeeded++) {
+  // Start at zero, continue through 50, and add one with `++` after each pass.
+  for (let yearsUntilNeeded = 0; yearsUntilNeeded <= 50; yearsUntilNeeded++) {
     const result = calculateAllocationForHorizon(yearsUntilNeeded);
     // `===` checks for the exact label. Only years below two should say reserve.
     equal(result.kind === "short-term-reserve", yearsUntilNeeded < 2);
@@ -64,9 +64,9 @@ Deno.test("returns the right result kind and total for every whole year", () => 
   }
 });
 
-Deno.test("rejects negative values and values above one hundred", () => {
+Deno.test("rejects negative values and values above fifty", () => {
   // Try whole and fractional values beyond both ends of the valid range.
-  for (const yearsUntilNeeded of [-1, -0.01, 100.01, 101]) {
+  for (const yearsUntilNeeded of [-1, -0.01, 50.01, 51]) {
     // `() =>` lets `throws` run the calculation and check for `RangeError`.
     throws(() => calculateAllocationForHorizon(yearsUntilNeeded), RangeError);
   }

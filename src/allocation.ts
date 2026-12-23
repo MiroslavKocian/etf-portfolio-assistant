@@ -13,6 +13,9 @@ export type AllocationResult =
     readonly bondsPercent: number;
   };
 
+// The calculation and the slider both stop at 50 years.
+export const maximumHorizonYears = 50;
+
 // Both bounds include the stated number of completed whole years.
 // The first row covers 2 or 3 completed years. A value of 3.99 counts as 3.
 // `[...]` lists the rows. `const` keeps this name tied to that list.
@@ -23,7 +26,11 @@ const allocationBands = [
   { fromYearsIncluded: 10, untilYearsIncluded: 14, stocksPercent: 60 },
   { fromYearsIncluded: 15, untilYearsIncluded: 19, stocksPercent: 80 },
   { fromYearsIncluded: 20, untilYearsIncluded: 24, stocksPercent: 90 },
-  { fromYearsIncluded: 25, untilYearsIncluded: 100, stocksPercent: 100 },
+  {
+    fromYearsIncluded: 25,
+    untilYearsIncluded: maximumHorizonYears,
+    stocksPercent: 100,
+  },
 ] as const; // TypeScript reports attempts to change the list or its rows.
 
 // `export function` lets other files ask for an allocation.
@@ -32,16 +39,16 @@ export function calculateAllocationForHorizon(
   // `: number` expects a number of years. Fractions of a year are allowed.
   yearsUntilNeeded: number,
 ): AllocationResult {
-  // Accept years from 0 through 100, including 0 and 100.
+  // Accept years from zero through the maximum, including both ends.
   // `!Number.isFinite(...)` catches infinity and values that are not numbers.
   // `||` means any of these checks is enough to reject the input.
   if (
     !Number.isFinite(yearsUntilNeeded) || yearsUntilNeeded < 0 ||
-    yearsUntilNeeded > 100
+    yearsUntilNeeded > maximumHorizonYears
   ) {
     // `throw` stops the calculation and reports that the input is out of range.
     throw new RangeError(
-      "Investment horizon must be a number from 0 to 100 years.",
+      `Investment horizon must be a number from 0 to ${maximumHorizonYears} years.`,
     );
   }
 

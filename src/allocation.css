@@ -11,6 +11,36 @@
   margin-bottom: 0.75rem;
 }
 
+/* Make the years slider wider while keeping it inside a narrow screen. */
+#years-until-needed {
+  width: 40rem;
+  max-width: 100%;
+  margin-inline: 0;
+}
+
+/* Stack each question above its answer and leave room for the risk example. */
+.allocation-questions {
+  display: grid;
+  gap: 1rem;
+  max-width: 40rem;
+  margin-top: 1rem;
+}
+
+.allocation-questions label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.allocation-questions p {
+  margin: 0 0 0.5rem;
+}
+
+.allocation-questions select {
+  width: 100%;
+  padding: 0.375rem;
+  font: inherit;
+}
+
 /* Set the size of the bar and use the same colors for its labels. */
 .allocation-result {
   --stocks-color: #1d4ed8;

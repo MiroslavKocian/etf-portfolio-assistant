@@ -7,8 +7,8 @@ import {
 import { describeHorizon, maximumHorizonYears } from "./allocation.ts";
 // Build the model instructions from the validated example.
 import {
+  checkedReasons,
   createExplanationRequest,
-  validExplanation,
 } from "./allocation-explanation.ts";
 
 // Each limiter counts accepted submissions for a given key within a minute.
@@ -133,15 +133,17 @@ async function explain(request: Request, env: Environment) {
         { role: "system", content: instructions },
         { role: "user", content: JSON.stringify(details) },
       ],
-      max_completion_tokens: 256,
+      max_completion_tokens: 400,
       chat_template_kwargs: { enable_thinking: false },
     });
     // Reject empty replies and common invented-history claims.
-    const explanation = reply.choices[0]?.message.content?.trim();
-    if (!validExplanation(explanation)) {
-      throw new Error("Invalid explanation");
-    }
-    return Response.json({ explanation });
+    const content = reply.choices[0]?.message.content?.trim();
+    const reasons = checkedReasons(
+      JSON.parse(content ?? ""),
+      Object.keys(details.topics),
+    );
+    if (!reasons) throw new Error("Invalid explanation");
+    return Response.json({ reasons });
   } catch (error) {
     console.error("Workers AI could not explain the result", error);
     return new Response("Explanation unavailable", { status: 503 });

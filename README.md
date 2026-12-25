@@ -24,8 +24,9 @@ Changing any answer or moving the slider clears the explanation immediately.
 | Local `npm.cmd run dev:ai` with the Worker running | Cloudflare generates a fresh explanation. |
 
 The calculator supplies the percentages and exact answers. Cloudflare AI
-writes the explanation in its own words. It can make mistakes. The app rejects
-empty replies and some invented personal claims, then shows a sample.
+writes a sentence for each applicable rule. The app supplies the figures,
+checks the expected topics and shows a sample if validation fails. A fluent
+sentence can still misinterpret a rule.
 
 ## How I run the demo on Windows
 
@@ -162,7 +163,7 @@ is no automatic retry. The public demo has its own Worker and uses the same fall
 GitHub Pages serves static files. On a click the browser sends the same slider
 position and answer codes to the public Cloudflare Worker. Cloudflare sees
 the connection address for rate limiting. The model receives calculated
-details and relevant rules. The model writes a short paragraph.
+details and relevant rules. The model explains each rule.
 An error, timeout or request limit opens the sample.
 
 [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)
@@ -268,7 +269,7 @@ short-term savings and clears the previous explanation.
   [`src/allocation.css`](src/allocation.css).
 - I prepare the AI instructions and calculated input in
   [allocation-explanation.ts](src/allocation-explanation.ts).
-- I validate requests and the generated paragraph in [worker.ts](src/worker.ts).
+- I validate requests and each generated reason in [worker.ts](src/worker.ts).
   [wrangler.jsonc](wrangler.jsonc) connects the local Worker to Workers AI.
 
 ## Where I keep the tests

@@ -35,7 +35,7 @@ test("explains the result @pages", async ({ page }) => {
     requests++;
     if (endpoint && requests === 1) {
       expect(route.request().url()).toBe(endpoint);
-      return route.fulfill({ json: { explanation: generated } });
+      return route.fulfill({ json: { reasons: { horizon: generated } } });
     }
     return route.abort();
   });

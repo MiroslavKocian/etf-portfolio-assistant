@@ -5,9 +5,10 @@
 import { useState } from "react";
 // Use the calculator's answers and result for this slider position.
 import {
+  checkedReasons,
+  createExplanationRequest,
   type ExplanationInputs,
   selectedAnswers,
-  validExplanation,
 } from "./allocation-explanation.ts";
 
 // Only a configured build or the local AI command can contact the Worker.
@@ -54,10 +55,39 @@ export function AllocationExplanation(
 
       // React displays the generated paragraph as plain text.
       const reply = await response.json();
-      if (!validExplanation(reply?.explanation)) {
-        throw new Error("Invalid explanation");
+      // Only the calculator sets the order, labels and figures.
+      const { details } = createExplanationRequest({
+        horizonLabel: String(yearsUntilNeeded),
+        answers,
+        result,
+      });
+      const keys = Object.keys(details.topics);
+      const reasons = checkedReasons(reply?.reasons, keys);
+      if (!reasons) throw new Error("Invalid explanation");
+      if (result.kind !== "allocation") {
+        setParagraph(reasons.horizon);
+        return;
       }
-      setParagraph(reply.explanation.trim());
+      const lines = [
+        `Starting stocks: ${result.startingStocksPercent}%. ${reasons.horizon}`,
+      ];
+      for (const item of result.adjustments) {
+        if (!reasons[item.id]) continue;
+        const sign = item.points > 0 ? "+" : "";
+        lines.push(
+          `${item.title}: ${sign}${item.points} points. ${reasons[item.id]}`,
+        );
+      }
+      if (reasons.limit) {
+        lines.push(
+          `Stock limit: ${result.limitAdjustment} points. ${reasons.limit}`,
+        );
+      }
+      lines.push(
+        `Final split: ${result.stocksPercent}% stocks, ${result.bondsPercent}% bonds.`,
+      );
+      if (reasons.bonds) lines.push(reasons.bonds);
+      setParagraph(lines.join("\n"));
     } catch (error) {
       console.error("Could not load the AI explanation", error);
       setShowSample(true);
@@ -96,7 +126,10 @@ export function AllocationExplanation(
         {loading && <p>Preparing my explanation…</p>}
         {paragraph && (
           <p>
-            <strong>AI explanation.</strong> {paragraph}
+            <strong>AI explanation.</strong>
+            {paragraph.split("\n").map((line) => (
+              <span key={line} style={{ display: "block" }}>{line}</span>
+            ))}
           </p>
         )}
         {showSample && endpoint && <p>AI is unavailable right now.</p>}

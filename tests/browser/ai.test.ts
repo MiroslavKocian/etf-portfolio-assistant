@@ -5,6 +5,14 @@ import { openCalculator } from "./open-calculator.ts";
 const generated =
   "A fixed deadline leaves less time for a recovery after a market drop.";
 
+const reasons = {
+  horizon: generated,
+  goal: "A fixed expense may leave little time for a rebound.",
+  experience: "The demo uses a neutral setting for this level of experience.",
+  bonds: "Interest rates can change the market price of a bond.",
+  risk: "A smaller share helps reduce the size of market swings.",
+};
+
 test.beforeEach(async ({ page }) => {
   await page.goto("http://127.0.0.1:4175/", { waitUntil: "domcontentloaded" });
 });
@@ -15,7 +23,7 @@ test("displays generated prose and clears late replies", async ({ page }) => {
   const pending = Promise.withResolvers<void>();
   await page.route("**/api/explain", async (route) => {
     calls++;
-    if (calls === 1) return route.fulfill({ json: { explanation: generated } });
+    if (calls === 1) return route.fulfill({ json: { reasons } });
     if (calls === 2) {
       return route.fulfill({
         json: {
@@ -25,7 +33,7 @@ test("displays generated prose and clears late replies", async ({ page }) => {
       });
     }
     await pending.promise;
-    await route.fulfill({ json: { explanation: generated } });
+    await route.fulfill({ json: { reasons } });
   });
   await openCalculator(page);
   const slider = page.getByRole("slider");

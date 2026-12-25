@@ -12,6 +12,14 @@ function submit(body: string, mediaType = "application/json") {
   });
 }
 
+const reasons = {
+  horizon: "A drop near the deadline leaves less time to recover.",
+  goal: "A fixed expense may leave little time for a rebound.",
+  experience: "The demo treats this setting as neutral for stock exposure.",
+  risk: "Smaller swings can make a downturn easier to tolerate.",
+  bonds: "Higher interest rates can lower the price of existing bonds.",
+};
+
 Deno.test("sends the four-year result to AI once and returns generated prose", async () => {
   // Use the example from the page. Extra text must stay out of the model input.
   const answers = {
@@ -40,7 +48,7 @@ Deno.test("sends the four-year result to AI once and returns generated prose", a
         return Promise.resolve({
           choices: [{
             message: {
-              content: "A drop near the deadline leaves less time to recover.",
+              content: JSON.stringify(reasons),
             },
           }],
         });
@@ -49,9 +57,7 @@ Deno.test("sends the four-year result to AI once and returns generated prose", a
   });
   equal(calls, 1);
   equal(response.status, 200);
-  deepStrictEqual(await response.json(), {
-    explanation: "A drop near the deadline leaves less time to recover.",
-  });
+  deepStrictEqual(await response.json(), { reasons });
 });
 
 Deno.test("invalid input uses no AI and a failed request gets no retry", async () => {
@@ -115,7 +121,10 @@ Deno.test("checks the Pages origin and both limits before using AI", async () =>
         return Promise.resolve({
           choices: [{
             message: {
-              content: "A short horizon leaves less time to recover.",
+              content: JSON.stringify({
+                horizon: reasons.horizon,
+                bonds: reasons.bonds,
+              }),
             },
           }],
         });

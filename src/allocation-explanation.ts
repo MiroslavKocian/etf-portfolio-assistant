@@ -22,59 +22,78 @@ export function selectedAnswers(answers: ExplanationInputs["answers"]) {
   });
 }
 
-// Check the reply in both the Worker and browser. This catches common invented
-// history and unusable replies. A wording check cannot prove every claim.
-export function validExplanation(value: unknown): value is string {
-  return typeof value === "string" && value.length <= 1200 &&
-    value.trim().length >= 30 && /[.!?]$/.test(value.trim()) &&
-    !/\b(i|my|me|we|you|your|visitor|investor)\b/i.test(value) &&
-    !/\b(minor|small) (upturns?|gains?)\b/i.test(value);
-}
-
-// Give the model the arithmetic and relevant rules, without first-person labels.
+// Ask only for causes. The page owns every number and every answer label.
 export function createExplanationRequest(inputs: ExplanationInputs) {
   const { horizonLabel, answers, result } = inputs;
   const instructions = [
-    "Write one original paragraph of 50 to 90 words in simple English.",
-    "Explain this educational demo's result. Lead with the most relevant rule.",
-    "Use only supplied facts. Never invent history or predict behaviour.",
-    "Do not give advice, quote answers or describe what someone experienced.",
-    "Avoid personal pronouns, personal advice, headings and markdown.",
-    "Explain cause and effect instead of repeating the answer list.",
+    "Write original explanations in simple English for an educational demo.",
+    "Return a JSON object with exactly the keys in topics, no markdown.",
+    "Each value is one complete sentence explaining WHY that rule applies.",
+    "Use 10 to 22 words. Explain only the rule for that key.",
+    "Use can, may or could for risks. Never guarantee recovery or protection.",
+    "Avoid absolute predictions. Do not assume a deadline forces a sale.",
+    "For experience explain the demo setting without guessing emotions.",
+    "For uncertainty explain why smaller swings may be easier to tolerate.",
+    "The visitor selected the options. The demo only applies rules.",
+    "Discuss general mechanisms only. No advice, personal history or pronouns.",
+    "No numbers, percentages, arithmetic or comments about missing answers.",
+    "Do not repeat topic names or summarise the result. The page does that.",
   ];
+  const topics: Record<string, string> = {};
   if (result.kind !== "allocation") {
-    instructions.push(
-      "Explain the short-term outcome and the risk of a drop before withdrawal.",
-      "Leave out percentages and adjustments.",
-    );
+    topics.horizon = result.kind === "short-term-savings"
+      ? "Fixed expense before year four. Explain why a drop could cause a shortfall."
+      : "Less than two years before withdrawal. Explain the need for a reserve.";
     return {
       instructions: instructions.join("\n"),
-      details: { timeHorizon: horizonLabel, result },
+      details: { timeHorizon: horizonLabel, result, topics },
     };
   }
 
-  // Match by permanent ID so skipping a question cannot move another reason.
+  topics.horizon =
+    "Explain why this horizon affects the time available to recover losses.";
   const adjustments = selectedAnswers(answers).map((answer) => {
     const item = result.adjustments.find((entry) => entry.id === answer.id);
     if (!item) throw new Error(`Missing adjustment for ${answer.id}`);
+    // State the selected setting as a rule, without claiming a personal event.
+    const context = answer.value.replaceAll("-", " ");
+    topics[answer.id] = context + ": " + answer.reason;
     return { ...item, reason: answer.reason };
   });
-  instructions.push(
-    "Explain how recovery time affects the starting stock share.",
-    "State both final percentages exactly as given, using the % sign.",
-    "Describe the demo's choices. Avoid must, should and guarantees.",
-    "Omit the limit entirely when the correction is zero.",
-    "Explain selected rules, including zero points. Skip missing answers.",
-    "Use percentage points for changes. Do not recalculate or invent numbers.",
-  );
   if (result.limitAdjustment !== 0) {
-    instructions.push("Explain the stock limit correction and its size.");
+    topics.limit = "Explain why a stock share cannot exceed the allowed range.";
   }
   if (result.bondsPercent > 0) {
-    instructions.push("Mention that bonds can lose value.");
+    topics.bonds = "Explain why bonds can lose value when interest rates rise.";
   }
   return {
     instructions: instructions.join("\n"),
-    details: { timeHorizon: horizonLabel, result: { ...result, adjustments } },
+    details: {
+      timeHorizon: horizonLabel,
+      result: { ...result, adjustments },
+      topics,
+    },
   };
+}
+
+// Reject malformed or unrelated sentences before displaying any part.
+export function checkedReasons(value: unknown, keys: string[]) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const entries = Object.entries(value);
+  if (entries.length !== keys.length) return null;
+  const reasons: Record<string, string> = {};
+  for (const [key, sentence] of entries) {
+    if (
+      !keys.includes(key) || typeof sentence !== "string" ||
+      /\b(cannot|prevents?|guarantees?|forces?|always|never|stress)\b/i
+        .test(sentence) ||
+      sentence.length < 20 || sentence.length > 300 ||
+      !/^[A-Z][^.!?<>%0-9\n]+[.!]$/.test(sentence) ||
+      /\b(i|my|me|we|you|your|visitor|investor|missing|blank|skipped|unanswered|points|awarded|chose|chooses|must|should)\b/i
+        .test(sentence) ||
+      /\b(minor|small) (upturns?|gains?)\b/i.test(sentence)
+    ) return null;
+    reasons[key] = sentence;
+  }
+  return reasons;
 }

@@ -4,7 +4,7 @@
 // `throws` runs the calculation and checks that it stops with `RangeError`.
 import { deepStrictEqual, equal, throws } from "node:assert/strict";
 // `./` means `allocation.ts` is in the same folder as this test file.
-import { calculateAllocationForHorizon } from "./allocation.ts";
+import { calculateAllocationForHorizon } from "../../src/allocation.ts";
 
 // `for...of` sets up one test for each time below the two-year cutoff.
 for (const yearsUntilNeeded of [0, 0.5, 1, 1.99]) {

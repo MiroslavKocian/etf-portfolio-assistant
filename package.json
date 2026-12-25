@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "deno lint src/ tests/ playwright.config.mts && deno fmt --check src/ tests/ playwright.config.mts && deno test src/ && playwright test"
+    "test": "deno lint src/ tests/ playwright.config.mts && deno fmt --check src/ tests/ playwright.config.mts && deno test tests/unit/ && npm run build && playwright test"
   },
   "repository": {
     "type": "git",

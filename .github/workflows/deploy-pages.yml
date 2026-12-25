@@ -26,6 +26,20 @@ jobs:
       - name: Install the project's packages
         run: npm ci
 
+      # Deno checks the code and runs the calculation tests.
+      - name: Install Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      # Playwright opens the calculator in Chrome on GitHub's test computer.
+      - name: Install Chrome and the software it needs
+        run: npx playwright install --with-deps chrome
+
+      # A failed check stops this job before it can upload the website.
+      - name: Run code checks and calculator tests
+        run: npm test
+
       # Tell Vite that the website lives under /etf-portfolio-assistant/.
       - name: Build the website
         run: npm run build -- --base=/etf-portfolio-assistant/

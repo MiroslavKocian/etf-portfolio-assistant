@@ -124,11 +124,28 @@ changes locally.
 
 ## Where I keep the code
 
-- I build the checklist, slider, questions, and result in
-  [`src/main.tsx`](src/main.tsx).
+- I start the app, show the introduction, and control when the calculator opens
+  and closes in [`src/main.tsx`](src/main.tsx).
+- I keep the six checklist items and the button that opens the calculator in
+  [`src/InvestmentChecklist.tsx`](src/InvestmentChecklist.tsx).
+- I show the slider, three questions, and calculated result in
+  [`src/AllocationCalculator.tsx`](src/AllocationCalculator.tsx).
+- I keep the **Explain my result** button and sample text in
+  [`src/AllocationExplanation.tsx`](src/AllocationExplanation.tsx).
 - I keep the year ranges and starting split in
   [`src/allocation.ts`](src/allocation.ts).
 - I keep the questions and adjustments in
   [`src/allocation-questionnaire.ts`](src/allocation-questionnaire.ts).
 - I set the size and colors of the bar in
   [`src/allocation.css`](src/allocation.css).
+
+## Where I keep the tests
+
+- I check the starting allocation for each time horizon in
+  [`tests/unit/allocation.test.ts`](tests/unit/allocation.test.ts).
+- I check how questionnaire answers change the allocation in
+  [`tests/unit/allocation-questionnaire.test.ts`](tests/unit/allocation-questionnaire.test.ts).
+- I test the checklist, slider, questions, results, and explanation button in
+  Chrome in [`tests/browser/calculator.test.ts`](tests/browser/calculator.test.ts).
+- I start and stop the local website for those Chrome tests in
+  [`tests/browser/start-server.mts`](tests/browser/start-server.mts).

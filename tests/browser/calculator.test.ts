@@ -1,10 +1,10 @@
-// These tests check the checklist and move the slider in Chrome.
+// Check the checklist, slider, questionnaire, and displayed results in Chrome.
 
 // `test` runs each check in a browser tab. `expect` checks what the tab shows.
 // `type Page` describes the browser tab we pass to the checklist helper.
 import { expect, type Page, test } from "@playwright/test";
 // Use the calculation covered by the unit tests to find the expected split.
-import { calculateAllocationForHorizon } from "../src/allocation.ts";
+import { calculateAllocationForHorizon } from "../../src/allocation.ts";
 
 // Find the slider by the question that labels it for the user.
 const sliderLabel = "How many years until I first need this money?";
@@ -24,6 +24,32 @@ async function openCalculator(page: Page) {
   }
   await page.getByRole("button", { name: continueLabel }).click();
 }
+
+test("explains the current result only on request", async ({ page }) => {
+  await openCalculator(page);
+  const explain = page.getByRole("button", { name: "Explain my result" });
+  const sample = page.getByText("Sample explanation.");
+
+  // Start at zero years and ask why the model shows savings.
+  await expect(sample).toBeHidden();
+  await explain.click();
+  await expect(page.getByText(/I may need this money soon/)).toBeVisible();
+
+  // Moving to ten years clears the old explanation.
+  const slider = page.getByRole("slider");
+  for (let year = 1; year <= 10; year++) await slider.press("ArrowRight");
+  await expect(sample).toBeHidden();
+  await explain.click();
+  await expect(page.getByText(/puts 60% in stocks and 40% in bonds/))
+    .toBeVisible();
+
+  // A fixed date reduces the stock share by 15 points at ten years.
+  await page.locator("#goal").selectOption("fixed-date");
+  await expect(sample).toBeHidden();
+  await explain.click();
+  await expect(page.getByText(/puts 45% in stocks and 55% in bonds/))
+    .toBeVisible();
+});
 
 test("opens the calculator only after every item is checked and I continue", async ({ page }) => {
   const checkboxes = page.getByRole("checkbox");

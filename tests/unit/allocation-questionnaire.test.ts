@@ -4,7 +4,9 @@
 // compares whole answers, including each item in a list.
 import { deepStrictEqual, equal } from "node:assert/strict";
 // Use the same calculation as the page so both use the same rules.
-import { calculateQuestionnaireAllocation } from "./allocation-questionnaire.ts";
+import {
+  calculateQuestionnaireAllocation,
+} from "../../src/allocation-questionnaire.ts";
 
 // Fail with a clear message if a test expects percentages but gets a reserve.
 function getSplit(years: number, answers: Record<string, string | undefined>) {

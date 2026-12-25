@@ -1,6 +1,5 @@
 {
-    "python-envs.defaultEnvManager": "ms-python.python:system",
     "deno.enable": true,
-    "editor.rulers": [88],
+    "editor.rulers": [80],
     "deno.enablePaths": ["tests/unit"]
 }

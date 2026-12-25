@@ -1,39 +1,60 @@
 // Check the checklist, slider, questionnaire, and displayed results in Chrome.
 
 // `test` runs each check in a browser tab. `expect` checks what the tab shows.
-// `type Page` describes the browser tab we pass to the checklist helper.
-import { expect, type Page, test } from "@playwright/test";
-// Use the calculation covered by the unit tests to find the expected split.
-import { calculateAllocationForHorizon } from "../../src/allocation.ts";
+import { expect, test } from "@playwright/test";
+import { continueLabel, openCalculator } from "./open-calculator.ts";
+// Keep expected percentages independent of the code that draws the bar.
+// Each row gives the last included year and the expected stock share.
+const startingSplits = [
+  [1, null],
+  [3, 15],
+  [6, 30],
+  [9, 50],
+  [14, 60],
+  [19, 80],
+  [24, 90],
+  [50, 100],
+] as const;
 
 // Find the slider by the question that labels it for the user.
 const sliderLabel = "How many years until I first need this money?";
-const continueLabel = "I’ve read the checklist. Show me the calculator.";
 
 // `beforeEach` opens a fresh copy of the page before every test.
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
 });
 
-// Open the calculator through the checklist, the same way a visitor does.
-async function openCalculator(page: Page) {
-  const checkboxes = page.getByRole("checkbox");
-  await expect(checkboxes).toHaveCount(6);
-  for (const checkbox of await checkboxes.all()) {
-    await checkbox.check();
-  }
-  await page.getByRole("button", { name: continueLabel }).click();
-}
-
-test("explains the current result only on request", async ({ page }) => {
+test("explains the result @pages", async ({ page }) => {
+  // Intercept the published URL too. No build test may reach a real model.
+  const endpoint = process.env.VITE_EXPLANATION_URL;
+  let requests = 0;
+  await page.route("**/api/explain", (route) => {
+    requests++;
+    if (endpoint && requests === 1) {
+      expect(route.request().url()).toBe(endpoint);
+      return route.fulfill({ json: { choice: 1 } });
+    }
+    return route.abort();
+  });
   await openCalculator(page);
   const explain = page.getByRole("button", { name: "Explain my result" });
   const sample = page.getByText("Sample explanation.");
 
-  // Start at zero years and ask why the model shows savings.
+  // Start at zero years and ask why the demo shows a reserve.
   await expect(sample).toBeHidden();
   await explain.click();
-  await expect(page.getByText(/I may need this money soon/)).toBeVisible();
+  if (endpoint) {
+    await expect(page.getByText("AI chose the first reason.")).toBeVisible();
+    // Simulate an unavailable public Worker on the next click.
+    await explain.click();
+  }
+  await expect(page.getByText(/demo shows a short-term reserve/))
+    .toBeVisible();
+
+  await page.locator("#goal").selectOption("fixed-date");
+  await explain.click();
+  await expect(page.getByText(/demo shows short-term savings/)).toBeVisible();
+  await page.locator("#goal").selectOption("");
 
   // Moving to ten years clears the old explanation.
   const slider = page.getByRole("slider");
@@ -49,6 +70,7 @@ test("explains the current result only on request", async ({ page }) => {
   await explain.click();
   await expect(page.getByText(/puts 45% in stocks and 55% in bonds/))
     .toBeVisible();
+  expect(requests).toBe(endpoint ? 5 : 0);
 });
 
 test("clears the four-year explanation when experience or risk changes", async ({ page }) => {
@@ -158,22 +180,25 @@ test("shows the correct text and bar at every whole-year value", async ({ page }
 
   // Start at zero and use the keyboard to move one year at a time through 50.
   for (let years = 0; years <= 50; years++) {
-    const result = calculateAllocationForHorizon(years);
+    const band = startingSplits.find(([last]) => years <= last);
+    if (!band) throw new Error(`Missing expectation at year ${years}`);
+    const stockShare = band[1];
+    const bondShare = stockShare === null ? 0 : 100 - stockShare;
     // Inside backticks, `${...}` inserts each percentage into the expected text.
-    const expectedText = result.kind === "short-term-reserve"
+    const expectedText = stockShare === null
       ? "Short-term reserve"
-      : `${result.stocksPercent}% stocks, ${result.bondsPercent}% bonds`;
+      : `${stockShare}% stocks, ${bondShare}% bonds`;
 
     // Check both the slider's value and the answer a visitor can see.
     await expect(slider).toHaveValue(String(years));
     await expect(page.locator("output")).toHaveText(
       years === 50
-        ? "I would never need them"
+        ? "I would never need this money"
         : `${years} ${years === 1 ? "year" : "years"}`,
     );
     await expect(page.getByText(expectedText, { exact: true })).toBeVisible();
 
-    if (result.kind === "short-term-reserve") {
+    if (stockShare === null) {
       // The reserve has no stock or bond split to show.
       await expect(bar).toHaveCount(0);
     } else {
@@ -190,11 +215,11 @@ test("shows the correct text and bar at every whole-year value", async ({ page }
       );
       // Compare to one decimal place because Chrome can draw part of a pixel.
       expect(stocksWidth, `Stock width at ${years} years`).toBeCloseTo(
-        barWidth * result.stocksPercent / 100,
+        barWidth * stockShare / 100,
         1,
       );
       expect(bondsWidth, `Bond width at ${years} years`).toBeCloseTo(
-        barWidth * result.bondsPercent / 100,
+        barWidth * bondShare / 100,
         1,
       );
     }
@@ -223,7 +248,7 @@ test("keeps slider input within zero to fifty whole years", async ({ page }) => 
   await expect(slider).toHaveValue("50");
   await expect(slider).toHaveAttribute(
     "aria-valuetext",
-    "I would never need them",
+    "I would never need this money",
   );
 });
 

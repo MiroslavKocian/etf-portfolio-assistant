@@ -6,9 +6,9 @@
   "scripts": {
     "dev": "vite",
     "dev:ai": "vite --mode ai",
-    "worker": "npx wrangler dev --ip 127.0.0.1 --port 8787",
+    "worker": "wrangler dev --ip 127.0.0.1 --port 8787",
     "build": "tsc --noEmit && vite build",
-    "test": "deno lint src/ tests/ playwright.config.mts && deno fmt --check src/ tests/ playwright.config.mts && deno test tests/unit/ && npm run build && playwright test"
+    "test": "deno lint src/ tests/ playwright.config.mts vite.config.mts && deno fmt --check src/ tests/ playwright.config.mts vite.config.mts && deno check src/worker.ts tests/browser/ playwright.config.mts && deno test tests/unit/ && npm run build && playwright test"
   },
   "repository": {
     "type": "git",
@@ -33,6 +33,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.5"
+    "vite": "^8.4.5",
+    "wrangler": "4.177.0"
   }
 }

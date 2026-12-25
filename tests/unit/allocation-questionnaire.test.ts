@@ -71,9 +71,9 @@ Deno.test("combines the answers and reports each change", () => {
   });
   equal(result.startingStocksPercent, 60);
   deepStrictEqual(result.adjustments, [
-    { title: "Investment goal", points: -15 },
-    { title: "Investment experience", points: -5 },
-    { title: "Risk tolerance", points: -10 },
+    { id: "goal", title: "Investment goal", points: -15 },
+    { id: "experience", title: "Investment experience", points: -5 },
+    { id: "risk", title: "Risk tolerance", points: -10 },
   ]);
   equal(result.stocksPercent, 30);
   equal(result.bondsPercent, 70);

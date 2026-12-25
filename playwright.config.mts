@@ -8,7 +8,11 @@ export default defineConfig({
   // Playwright opens the browser tests here. Deno runs tests/unit separately.
   testDir: "./tests/browser",
   testMatch: "**/*.test.ts",
-  // Start one local website for all tests before Chrome opens the calculator.
+  // Start both local websites for all tests before Chrome opens the calculator.
   globalSetup: "./tests/browser/start-server.mts",
-  use: { channel: "chrome", baseURL: "http://127.0.0.1:4174" },
+  use: {
+    channel: "chrome",
+    baseURL:
+      new URL(process.env.PAGES_BASE || "/", "http://127.0.0.1:4174").href,
+  },
 });

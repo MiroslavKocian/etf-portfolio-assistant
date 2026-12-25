@@ -42,7 +42,16 @@ jobs:
 
       # Tell Vite that the website lives under /etf-portfolio-assistant/.
       - name: Build the website
+        env:
+          VITE_EXPLANATION_URL: ${{ vars.VITE_EXPLANATION_URL }}
         run: npm run build -- --base=/etf-portfolio-assistant/
+
+      # Check the same project path visitors open before uploading the files.
+      - name: Open the Pages build and verify the explanation button
+        env:
+          VITE_EXPLANATION_URL: ${{ vars.VITE_EXPLANATION_URL }}
+          PAGES_BASE: /etf-portfolio-assistant/
+        run: npx playwright test --grep "@pages"
 
       - name: Prepare GitHub Pages
         uses: actions/configure-pages@v6

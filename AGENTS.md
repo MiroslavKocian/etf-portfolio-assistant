@@ -114,6 +114,12 @@
   behavior and avoid guessing why a decision was made.
 
 ## Verification
+
+Run `npm.cmd test` from the project root on Windows or `npm test` on Linux.
+Use `deno test tests/unit/` for the unit tests alone. Playwright runs the Chrome
+tests under `tests/browser/`. Use the scripts in `package.json` as the reference
+for which checks run. Automated tests must simulate AI and use no allowance.
+
 * **Project commands** — Run the checks for each affected language. Follow the project's
   documented or CI-configured commands when they differ from the commands below.
 * **Check-only commands** — Use lint and formatting commands without automatic fixes
@@ -163,12 +169,13 @@
   }
   ```
 
-  Run these commands when the source and tests are under `src/`:
+  Run these commands for this project:
 
   ```sh
-  deno lint src/
-  deno fmt --check src/
-  deno test src/
+  deno lint src/ tests/ playwright.config.mts vite.config.mts
+  deno fmt --check src/ tests/ playwright.config.mts vite.config.mts
+  deno check src/worker.ts tests/browser/ playwright.config.mts
+  deno test tests/unit/
   ```
 
   If the test run does not type-check all changed TypeScript files, pass the remaining

@@ -18,7 +18,7 @@ export const maximumHorizonYears = 50;
 
 // Share the slider wording with the explanation so 50 means no withdrawal.
 export function describeHorizon(years: number) {
-  if (years === maximumHorizonYears) return "I would never need them";
+  if (years === maximumHorizonYears) return "I would never need this money";
   // Use the singular for exactly one year.
   return `${years} ${years === 1 ? "year" : "years"}`;
 }

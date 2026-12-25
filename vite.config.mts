@@ -6,11 +6,11 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 // `export default` gives Vite these settings when it starts or builds the app.
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, isPreview }) => ({
   plugins: [react()],
   // Only the local AI demo forwards button clicks to Wrangler on this computer.
   server: {
-    proxy: mode === "ai"
+    proxy: mode === "ai" && !isPreview
       ? { "/api/explain": "http://127.0.0.1:8787" }
       : undefined,
   },

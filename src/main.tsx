@@ -18,7 +18,6 @@ function AllocationPage() {
   const [calculatorOpen, setCalculatorOpen] = useState(false);
 
   // `<main>` groups the content, and `<h1>` marks the main heading.
-  // `{/* ... */}` adds a comment inside the page markup.
   return (
     <main>
       <h1>ETF Portfolio Assistant</h1>

@@ -120,6 +120,7 @@ export function calculateQuestionnaireAllocation(
     // `?.` allows a missing answer, and `?? 0` gives it zero points.
     const points = option?.stockPoints ?? 0;
     return {
+      id: question.id,
       title: question.title,
       points: points === fixedDate ? fixedDatePoints : points,
     };

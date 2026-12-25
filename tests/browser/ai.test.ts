@@ -1,0 +1,87 @@
+// Intercept the request in Chrome so these checks never use the AI allowance.
+import { expect, test } from "@playwright/test";
+import { openCalculator } from "./open-calculator.ts";
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("http://127.0.0.1:4175/", { waitUntil: "domcontentloaded" });
+});
+
+test("accepts only local reasons and clears late replies", async ({ page }) => {
+  let calls = 0;
+  // Hold the last response until the visitor has changed a blank answer.
+  const pending = Promise.withResolvers<void>();
+  await page.route("**/api/explain", async (route) => {
+    calls++;
+    if (calls === 1) return route.fulfill({ json: { choice: 2 } });
+    if (calls === 2) {
+      return route.fulfill({
+        json: {
+          explanation:
+            "My experience with stocks through minor upturns leaves my split unchanged.",
+        },
+      });
+    }
+    await pending.promise;
+    await route.fulfill({ json: { choice: 1 } });
+  });
+  await openCalculator(page);
+  const slider = page.getByRole("slider");
+  for (let year = 1; year <= 4; year++) await slider.press("ArrowRight");
+  await page.locator("#goal").selectOption("fixed-date");
+  const experience = page.locator("#experience");
+  await experience.selectOption("no-downturn");
+  await page.locator("#risk").selectOption("unsure");
+  const explain = page.getByRole("button", { name: "Explain my result" });
+  const status = page.locator('[role="status"]');
+  expect(calls).toBe(0);
+  await explain.click();
+  await expect(status).toContainText("AI chose the first reason.");
+  await expect(status).toContainText(/first reason\. A fixed/);
+  await expect(status.locator("li")).toHaveText(
+    await page.locator("select option:checked").allTextContents(),
+  );
+
+  // A reply with invented history must fall back to the local sample.
+  await explain.click();
+  await expect(status).toContainText("Sample explanation.");
+  await expect(status).not.toContainText("minor upturns");
+  await explain.click();
+  await expect(explain).toBeDisabled();
+  await experience.selectOption("");
+  const finished = page.waitForResponse("**/api/explain");
+  pending.resolve();
+  await (await finished).finished();
+  await expect(status).toBeEmpty();
+  expect(calls).toBe(3);
+});
+
+test("uses the sample after a failed request or timeout", async ({ page }) => {
+  await openCalculator(page);
+  const button = page.getByRole("button", { name: "Explain my result" });
+  const sample = page.getByText("Sample explanation.");
+  await page.route(
+    "**/api/explain",
+    (route) => route.fulfill({ status: 503 }),
+  );
+  await button.click();
+  await expect(sample).toBeVisible();
+  await expect(page.locator('[role="status"]')).toContainText("AI is");
+
+  // Shorten the browser's native timeout while keeping the request open.
+  await page.evaluate(() => {
+    const timeout = AbortSignal.timeout.bind(AbortSignal);
+    AbortSignal.timeout = (ms) => timeout(ms === 30000 ? 250 : ms);
+  });
+  const waiting = Promise.withResolvers<void>();
+  await page.route("**/api/explain", () => waiting.promise);
+  try {
+    const sent = page.waitForRequest("**/api/explain");
+    await button.click();
+    await sent;
+    await expect(button).toBeEnabled();
+    await expect(sample).toBeVisible();
+    await expect(page.locator('[role="status"]')).toContainText("AI is");
+  } finally {
+    waiting.resolve();
+  }
+});

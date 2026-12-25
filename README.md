@@ -9,9 +9,31 @@ describe my investing experience, and say how I would react to a drop. I can see
 how each answer changes the model allocation. For near-term goals, I may see a
 short-term savings or reserve result.
 
+[Open the GitHub Pages demo](https://MiroslavKocian.github.io/etf-portfolio-assistant/)
+
+## How I try an explanation
+
+After the six checks, I open the calculator and click **Explain my result**.
+**My answers** copies each selected sentence, including choices worth zero.
+Changing any answer or moving the slider clears the explanation immediately.
+
+| Where I open the app | What the button does |
+| --- | --- |
+| GitHub Pages | Uses the public Worker. Visitors need no Cloudflare account. |
+| Local `npm.cmd run dev` | Shows a sample in the browser. No AI allowance used. |
+| Local `npm.cmd run dev:ai` with the Worker running | Asks Cloudflare to choose the first reason. The app supplies every sentence. |
+
+The calculator sets all percentages. These are my educational examples. The
+model can pick a less useful opening, but only a number identifying an available
+reason is accepted. The browser builds the text from the current rules.
+
 ## How I run the demo on Windows
 
 ### 1. I install the tools
+
+I tested with Node.js 26, npm 11, Deno 2 and Chrome on Windows. The ordinary
+demo needs Node.js and npm after I get the files. I use Deno and Chrome for
+the full test suite. GitHub runs the checks with Node.js 26 and Deno 2 on Linux.
 
 I install any tools I’m missing using these links.
 
@@ -49,6 +71,10 @@ I use `git clone` to make a local copy, `Set-Location` to move into its folder,
 and `npm.cmd ci` to install the versions recorded in `package-lock.json`. If I
 already have the project, I open a terminal in its folder and start with
 `npm.cmd ci`.
+
+In VS Code, I use **File > Open Folder** to open the cloned project, then
+**Terminal > New Terminal** to open PowerShell. I run every remaining command
+from the folder containing `package.json`.
 
 ### 3. I open and try the demo
 
@@ -93,10 +119,67 @@ within three whole years, I see **Short-term savings**.
 | 25 years | 100% stocks, 0% bonds |
 
 My slider goes from 0 to 50. From 26 through 49 years, I see the same starting
-split as I do at 25 years. At position 50, I see **I would never need them** and
+split as I do at 25 years. At position 50, I see **I would never need this money** and
 the same starting split of 100% stocks and 0% bonds.
 
 I press **Ctrl+C** in the terminal running Vite when I want to stop the demo.
+
+### Optional local AI demo
+
+I stop the ordinary server first. I need internet access and a Cloudflare
+account with Workers AI access and available allowance. The project installs
+the version of Wrangler recorded in `package.json` during `npm.cmd ci`.
+Wrangler runs the local request handler, called a Worker.
+
+In terminal 1, I sign in through the browser if needed and start the Worker.
+
+```powershell
+npx.cmd wrangler login
+npm.cmd run worker
+```
+
+I wait for Wrangler to listen on `127.0.0.1:8787`. In terminal 2, in the same
+project folder, I run the following command and open Vite's **Local** address.
+
+```powershell
+npm.cmd run dev:ai
+```
+
+I leave both terminals running. Clicking **Explain my result** sends the
+slider and answer codes to the local Worker. It checks the inputs and repeats
+the calculation. Cloudflare receives the horizon, result and applicable
+reasons, including selected adjustments for a split. The checklist and
+dropdown sentences stay on the page. Each model call uses Workers AI allowance.
+I stop both terminals with **Ctrl+C**. A request already sent can still count
+after I change an answer or close the page.
+
+If the Worker is missing, the allowance runs out, the reply is invalid or the
+browser waits 30 seconds, I see an availability message and a sample. There
+is no automatic retry. The public demo has its own Worker and uses the same fallback.
+
+### How the public explanation works
+
+GitHub Pages serves static files. On a click the browser sends the same slider
+position and answer codes to the public Cloudflare Worker. Cloudflare sees
+the connection address for rate limiting. The model receives calculated
+details and numbered reasons. Only a valid number can change their order.
+An error, timeout or request limit opens the sample.
+
+[Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+describes the shared 10,000 free Neurons that reset at 00:00 UTC daily.
+On the free plan, requests beyond the allowance fail. Paid plans can charge
+for excess use. The public Worker allows about six requests per minute per
+address and 24 overall per minute at each Cloudflare location. These limits
+can reduce bursts. They do not enforce a daily budget.
+
+For maintainers, I deploy the public Worker separately after testing changes
+to its rules or message format. I use `npx.cmd wrangler deploy --env pages`
+after signing in. The `pages` settings in `wrangler.jsonc` specify the permitted
+GitHub Pages origin, without a project path. I set the GitHub Actions repository
+variable `VITE_EXPLANATION_URL` to the public HTTPS Worker address followed by
+`/api/explain`. I rebuild Pages when the address changes. Only the public URL
+belongs in this variable. A build without it uses the sample. Forks need
+their own Worker and origin to use AI.
 
 ### 4. I run the automated checks
 
@@ -112,6 +195,11 @@ the allocation tests in Deno, and run browser tests in Chrome. I check the
 displayed allocation and bar at every slider position from 0 to 50. I look for
 all checks and tests to pass.
 
+This already type-checks and builds the site. Chrome checks the finished
+sample site and a separate local AI interface with simulated replies. The
+tests need ports 4174 and 4175 free and use no AI allowance.
+For just the unit tests I run `deno test tests/unit/`.
+
 ### 5. I build the website files
 
 ```powershell
@@ -121,6 +209,46 @@ npm.cmd run build
 I use this command to check the code with TypeScript and have Vite write the
 finished website files to `dist/`. I use `npm.cmd run dev` when I want to see my
 changes locally.
+
+The Pages workflow also checks the built project path before uploading it.
+I repeat this check in a fresh PowerShell terminal using a fake URL. Chrome
+intercepts the explanation requests before they leave the browser.
+
+```powershell
+$env:VITE_EXPLANATION_URL = "https://example.invalid/api/explain"
+npm.cmd run build -- --base=/etf-portfolio-assistant/
+$env:PAGES_BASE = "/etf-portfolio-assistant/"
+try {
+  npx.cmd playwright test --grep "@pages"
+} finally {
+  Remove-Item Env:PAGES_BASE, Env:VITE_EXPLANATION_URL
+}
+```
+
+## How I calculate the split
+
+I use completed years. The slider accepts whole years and the calculation
+also accepts fractions from 0 to 50. Position 50 uses the last starting
+split and still applies the answers. These rules are choices for this demo.
+
+1. For a fixed expense before year 4 I show **Short-term savings**.
+2. Otherwise, before year 2 I show **Short-term reserve**.
+3. For other cases I start with the table above and add percentage points.
+
+| Answer | Change in stock percentage points |
+| --- | --- |
+| Fixed date | -20 at 4-6 years, -15 at 7-14, -10 at 15-19, -5 from 20 |
+| Gradual withdrawals / long-term growth | -10 / +10 |
+| New / no major downturn / stayed invested through a downturn | -5 / 0 / +5 |
+| Sell / hold / unsure | -20 / 0 / -10 |
+| Blank | 0, omitted from the answer list and model reasons |
+
+I keep stocks between 0% and 100% and give the rest to bonds. At four years,
+a fixed expense, neutral experience and an unsure reaction give
+**30 - 20 + 0 - 10 = 0% stocks and 100% bonds**. Clearing experience removes
+its reason while keeping the split. Selling instead gives -10% before the
+lower limit adds 10 points. Moving the original example to year three shows
+short-term savings and clears the previous explanation.
 
 ## Where I keep the code
 
@@ -138,8 +266,17 @@ changes locally.
   [`src/allocation-questionnaire.ts`](src/allocation-questionnaire.ts).
 - I set the size and colors of the bar in
   [`src/allocation.css`](src/allocation.css).
+- I prepare the approved reasons and AI input in
+  [allocation-explanation.ts](src/allocation-explanation.ts).
+- I validate requests and the chosen number in [worker.ts](src/worker.ts).
+  [wrangler.jsonc](wrangler.jsonc) connects the local Worker to Workers AI.
 
 ## Where I keep the tests
+
+- I check which reasons Cloudflare can choose in
+  [allocation-explanation.test.ts](tests/unit/allocation-explanation.test.ts).
+- I simulate good and bad model responses in
+  [worker.test.ts](tests/unit/worker.test.ts).
 
 - I check the starting allocation for each time horizon in
   [`tests/unit/allocation.test.ts`](tests/unit/allocation.test.ts).
@@ -147,5 +284,7 @@ changes locally.
   [`tests/unit/allocation-questionnaire.test.ts`](tests/unit/allocation-questionnaire.test.ts).
 - I test the checklist, slider, questions, results, and explanation button in
   Chrome in [`tests/browser/calculator.test.ts`](tests/browser/calculator.test.ts).
-- I start and stop the local website for those Chrome tests in
+- I simulate replies, delays and failures in [ai.test.ts](tests/browser/ai.test.ts).
+- I open the checklist in [open-calculator.ts](tests/browser/open-calculator.ts).
+- I start and stop both local websites for those Chrome tests in
   [`tests/browser/start-server.mts`](tests/browser/start-server.mts).

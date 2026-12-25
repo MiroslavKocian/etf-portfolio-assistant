@@ -118,7 +118,7 @@ export function AllocationCalculator() {
             <ul aria-label="Stock percentage breakdown">
               <li>Starting stocks: {result.startingStocksPercent}%</li>
               {result.adjustments.map((adjustment) => (
-                <li key={adjustment.title}>
+                <li key={adjustment.id}>
                   {adjustment.title}: {adjustment.points > 0 ? "+" : ""}
                   {adjustment.points} points
                 </li>

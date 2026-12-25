@@ -1,10 +1,33 @@
 {
-  // Wrangler runs this file locally. Keep the public workers.dev address off.
+  // Ordinary development uses a local Worker with a remote model.
   "name": "etf-allocation-explanation",
   "main": "src/worker.ts",
   "compatibility_date": "2025-09-01",
   "workers_dev": false,
   "preview_urls": false,
   // Only the model runs on Cloudflare. Each request uses the AI allowance.
-  "ai": { "binding": "AI", "remote": true }
+  "ai": { "binding": "AI", "remote": true },
+  // The public deployment has a separate name and accepts the Pages origin.
+  "env": {
+    "pages": {
+      "name": "etf-allocation-explanation-pages",
+      "workers_dev": true,
+      "preview_urls": false,
+      "vars": { "PAGES_ORIGIN": "https://miroslavkocian.github.io" },
+      "ai": { "binding": "AI" },
+      // These small limits apply in each Cloudflare location.
+      "ratelimits": [
+        {
+          "name": "VISITOR_LIMIT",
+          "namespace_id": "47381",
+          "simple": { "limit": 6, "period": 60 }
+        },
+        {
+          "name": "SITE_LIMIT",
+          "namespace_id": "47382",
+          "simple": { "limit": 24, "period": 60 }
+        }
+      ]
+    }
+  }
 }

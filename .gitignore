@@ -1,13 +1,8 @@
 # Keep files specific to this computer out of Git when they can be recreated,
 # contain private settings, or are generated while running the project.
 
-# Each developer can create their own Python environment for local packages.
-.venv/
-.venv313/
-
-# Python and pytest recreate these files as needed.
-__pycache__/
-.pytest_cache/
+# Keep local environments out of version control.
+.venv*/
 
 # Local settings may contain API keys or other secrets.
 .env

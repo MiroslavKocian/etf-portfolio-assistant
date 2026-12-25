@@ -32,6 +32,7 @@ export function createExplanationRequest(inputs: ExplanationInputs) {
     "Use 10 to 22 words. Explain only the rule for that key.",
     "Use can, may or could for risks. Never guarantee recovery or protection.",
     "Avoid absolute predictions. Do not assume a deadline forces a sale.",
+    "Only write keys in topics. Ignore all other adjustments.",
     "For experience explain the demo setting without guessing emotions.",
     "For uncertainty explain why smaller swings may be easier to tolerate.",
     "The visitor selected the options. The demo only applies rules.",
@@ -57,7 +58,8 @@ export function createExplanationRequest(inputs: ExplanationInputs) {
     if (!item) throw new Error(`Missing adjustment for ${answer.id}`);
     // State the selected setting as a rule, without claiming a personal event.
     const context = answer.value.replaceAll("-", " ");
-    topics[answer.id] = context + ": " + answer.reason;
+    // The page explains neutral rules exactly, without guessing personal history.
+    if (item.points !== 0) topics[answer.id] = context + ": " + answer.reason;
     return { ...item, reason: answer.reason };
   });
   if (result.limitAdjustment !== 0) {

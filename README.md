@@ -24,7 +24,7 @@ Changing any answer or moving the slider clears the explanation immediately.
 | Local `npm.cmd run dev:ai` with the Worker running | Cloudflare generates a fresh explanation. |
 
 The calculator supplies the percentages and exact answers. Cloudflare AI
-writes a sentence for each applicable rule. The app supplies the figures,
+explains the changes. The calculator explains selected zero-point settings. The app supplies the figures,
 checks the expected topics and shows a sample if validation fails. A fluent
 sentence can still misinterpret a rule.
 

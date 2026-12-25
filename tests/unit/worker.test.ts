@@ -15,7 +15,6 @@ function submit(body: string, mediaType = "application/json") {
 const reasons = {
   horizon: "A drop near the deadline leaves less time to recover.",
   goal: "A fixed expense may leave little time for a rebound.",
-  experience: "The demo treats this setting as neutral for stock exposure.",
   risk: "Smaller swings can make a downturn easier to tolerate.",
   bonds: "Higher interest rates can lower the price of existing bonds.",
 };

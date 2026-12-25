@@ -72,10 +72,13 @@ export function AllocationExplanation(
         `Starting stocks: ${result.startingStocksPercent}%. ${reasons.horizon}`,
       ];
       for (const item of result.adjustments) {
-        if (!reasons[item.id]) continue;
+        // A selected baseline has a specific reason. A blank has none.
+        const selection = selections.find((entry) => entry.id === item.id);
+        if (!selection) continue;
+        const reason = item.points === 0 ? selection.reason : reasons[item.id];
         const sign = item.points > 0 ? "+" : "";
         lines.push(
-          `${item.title}: ${sign}${item.points} points. ${reasons[item.id]}`,
+          `${item.title}: ${sign}${item.points} points. ${reason}`,
         );
       }
       if (reasons.limit) {
@@ -125,12 +128,12 @@ export function AllocationExplanation(
         )}
         {loading && <p>Preparing my explanation…</p>}
         {paragraph && (
-          <p>
+          <section aria-label="Explanation">
             <strong>AI explanation.</strong>
-            {paragraph.split("\n").map((line) => (
-              <span key={line} style={{ display: "block" }}>{line}</span>
-            ))}
-          </p>
+            <ul>
+              {paragraph.split("\n").map((line) => <li key={line}>{line}</li>)}
+            </ul>
+          </section>
         )}
         {showSample && endpoint && <p>AI is unavailable right now.</p>}
         {showSample && (

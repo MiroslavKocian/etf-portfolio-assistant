@@ -8,7 +8,6 @@ const generated =
 const reasons = {
   horizon: generated,
   goal: "A fixed expense may leave little time for a rebound.",
-  experience: "The demo uses a neutral setting for this level of experience.",
   bonds: "Interest rates can change the market price of a bond.",
   risk: "A smaller share helps reduce the size of market swings.",
 };
@@ -48,7 +47,7 @@ test("displays generated prose and clears late replies", async ({ page }) => {
   await explain.click();
   await expect(status).toContainText("AI explanation.");
   await expect(status).toContainText(generated);
-  await expect(status.locator("li")).toHaveText(
+  await expect(status.locator("section:first-child li")).toHaveText(
     await page.locator("select option:checked").allTextContents(),
   );
 
@@ -95,4 +94,24 @@ test("uses the sample after a failed request or timeout", async ({ page }) => {
   } finally {
     waiting.resolve();
   }
+});
+
+test("explains both selected zeroes at ten percent stocks", async ({ page }) => {
+  const { horizon, goal, bonds } = reasons;
+  await page.route(
+    "**/api/explain",
+    (route) => route.fulfill({ json: { reasons: { horizon, goal, bonds } } }),
+  );
+  await openCalculator(page);
+  const slider = page.getByRole("slider");
+  for (let year = 1; year <= 4; year++) await slider.press("ArrowRight");
+  await page.locator("#goal").selectOption("fixed-date");
+  await page.locator("#experience").selectOption("no-downturn");
+  await page.locator("#risk").selectOption("hold");
+  await page.getByRole("button", { name: "Explain my result" }).click();
+  const lines = page.locator('[aria-label="Explanation"] li');
+  await expect(lines).toHaveCount(6);
+  await expect(lines.nth(2)).toContainText(/0 points.*baseline/);
+  await expect(lines.nth(3)).toContainText(/0 points.*holding/);
+  await expect(lines.nth(4)).toContainText("10% stocks, 90% bonds");
 });

@@ -31,7 +31,7 @@ Deno.test("requests reasons for the four-year example and its bond risk", () => 
   deepStrictEqual(details.result.startingStocksPercent, 30);
   deepStrictEqual(adjustments.map((item) => item.points), [-20, 0, -10]);
   match(adjustments[0].reason, /fixed deadline/);
-  match(adjustments[1].reason, /neutral experience/);
+  match(adjustments[1].reason, /baseline/);
   match(adjustments[2].reason, /easier to tolerate/);
   deepStrictEqual(details.result.stocksPercent, 0);
   deepStrictEqual(details.result.bondsPercent, 100);

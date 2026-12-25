@@ -158,3 +158,28 @@ Deno.test("checks the Pages origin and both limits before using AI", async () =>
   equal(allowed.headers.get("Access-Control-Allow-Origin"), origin);
   equal(calls, 1);
 });
+
+Deno.test("accepts equivalent single-topic replies at the last slider position", async () => {
+  const horizon = "Flexible timing can leave more time to recover a loss.";
+  const json = JSON.stringify({ horizon });
+  for (
+    const content of [
+      json,
+      "\x60\x60\x60json\n" + json + "\n\x60\x60\x60",
+      JSON.stringify({ timeHorizon: horizon }),
+      JSON.stringify(horizon),
+      horizon.slice(0, -1),
+    ]
+  ) {
+    const request = submit('{"years":50,"answers":{}}');
+    const response = await worker.fetch(request, {
+      AI: {
+        run() {
+          return Promise.resolve({ choices: [{ message: { content } }] });
+        },
+      },
+    });
+    equal(response.status, 200);
+    deepStrictEqual(await response.json(), { reasons: { horizon } });
+  }
+});

@@ -81,6 +81,31 @@ export default {
   },
 };
 
+// Some replies wrap JSON in a code block. For a single topic the sentence
+// alone is unambiguous. Never guess which topic a paragraph belongs to.
+function readReasons(content: string, keys: string[]) {
+  const text = content.trim().replace(
+    /^\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}$/i,
+    "$1",
+  );
+  if (keys.length === 1 && /^[A-Z]/.test(text)) {
+    return { [keys[0]]: text };
+  }
+  const parsed: unknown = JSON.parse(text);
+  if (keys.length === 1 && typeof parsed === "string") {
+    return { [keys[0]]: parsed };
+  }
+  // Accept a single descriptive heading only when it has one possible match.
+  if (keys.length === 1 && parsed && typeof parsed === "object") {
+    const entries = Object.entries(parsed);
+    if (
+      entries.length === 1 &&
+      /^(reason|explanation|timeHorizon|time_horizon)$/i.test(entries[0][0])
+    ) return { [keys[0]]: entries[0][1] };
+  }
+  return parsed;
+}
+
 // Both servers validate the example before making one model request.
 async function explain(request: Request, env: Environment) {
   if (request.method !== "POST") {
@@ -138,9 +163,10 @@ async function explain(request: Request, env: Environment) {
     });
     // Reject empty replies and common invented-history claims.
     const content = reply.choices[0]?.message.content?.trim();
+    const keys = Object.keys(details.topics);
     const reasons = checkedReasons(
-      JSON.parse(content ?? ""),
-      Object.keys(details.topics),
+      readReasons(content ?? "", keys),
+      keys,
       (topic, rule) => console.warn("Rejected AI sentence", { topic, rule }),
     );
     if (!reasons) throw new Error("Invalid explanation");

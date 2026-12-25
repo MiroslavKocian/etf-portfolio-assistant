@@ -53,6 +53,10 @@ export function createExplanationRequest(inputs: ExplanationInputs) {
 
   topics.horizon =
     "Explain why this horizon affects the time available to recover losses.";
+  if (result.startingStocksPercent === 100) {
+    topics.horizon =
+      "Explain how flexible timing allows waiting after a drop. No deadline.";
+  }
   const adjustments = selectedAnswers(answers).map((answer) => {
     const item = result.adjustments.find((entry) => entry.id === answer.id);
     if (!item) throw new Error(`Missing adjustment for ${answer.id}`);

@@ -139,3 +139,18 @@ test("keeps valid AI reasons when one sentence fails", async ({ page }) => {
   await expect(status).toContainText("calculator supplied");
   await expect(status).not.toContainText("guaranteed");
 });
+
+test("explains the last position without any answers", async ({ page }) => {
+  await page.route(
+    "**/api/explain",
+    (route) => route.fulfill({ json: { reasons: { horizon: generated } } }),
+  );
+  await openCalculator(page);
+  await page.getByRole("slider").press("End");
+  await page.getByRole("button", { name: "Explain my result" }).click();
+  const status = page.locator('[role="status"]');
+  await expect(status).toContainText(generated);
+  await expect(status).toContainText("100% stocks, 0% bonds");
+  await expect(status).not.toContainText("My answers");
+  await expect(status).not.toContainText("Sample explanation");
+});

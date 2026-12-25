@@ -7,6 +7,7 @@ import { calculateAllocationForHorizon } from "./allocation.ts";
 const fixedDate = "fixed-date";
 
 // Each answer changes stocks by the stated number of percentage points.
+// Give AI a reason for the rule while keeping the exact label on the page.
 export const allocationQuestions = [
   {
     id: "goal",
@@ -15,16 +16,19 @@ export const allocationQuestions = [
     options: [
       {
         value: fixedDate,
+        reason: "A fixed deadline can leave little time to recover a loss.",
         label: "I’ll need this amount for a one-time expense on a fixed date.",
         stockPoints: fixedDate,
       },
       {
         value: "gradual-withdrawals",
+        reason: "Withdrawals during a downturn can lock in losses.",
         label: "I’ll withdraw money gradually, for example in retirement.",
         stockPoints: -10,
       },
       {
         value: "growth",
+        reason: "Flexible timing can allow more time for recovery.",
         label: "I’m investing for long-term growth without a fixed date.",
         stockPoints: 10,
       },
@@ -37,16 +41,19 @@ export const allocationQuestions = [
     options: [
       {
         value: "new",
+        reason: "The demo takes a smaller first step into stock market risk.",
         label: "I’m new to investing in stocks.",
         stockPoints: -5,
       },
       {
         value: "no-downturn",
+        reason: "The demo treats this as its neutral experience setting.",
         label: "I’ve invested in stocks but haven’t seen a major downturn.",
         stockPoints: 0,
       },
       {
         value: "through-downturn",
+        reason: "Staying invested can avoid locking in losses.",
         label: "I’ve stayed invested through a major downturn.",
         stockPoints: 5,
       },
@@ -61,15 +68,22 @@ export const allocationQuestions = [
     options: [
       {
         value: "sell",
+        reason: "Selling after a drop can lock in losses.",
         label: "I’d sell some or all of my investments.",
         stockPoints: -20,
       },
       {
         value: "hold",
+        reason: "Following the plan calls for no extra reduction in this demo.",
         label: "I’d keep my investments and stick to my plan.",
         stockPoints: 0,
       },
-      { value: "unsure", label: "I’m unsure how I’d react.", stockPoints: -10 },
+      {
+        value: "unsure",
+        label: "I’m unsure how I’d react.",
+        reason: "A smaller stock share can make a downturn easier to tolerate.",
+        stockPoints: -10,
+      },
     ],
   },
 ] as const;

@@ -1,0 +1,10 @@
+{
+  // Wrangler runs this file locally. Keep the public workers.dev address off.
+  "name": "etf-allocation-explanation",
+  "main": "src/worker.ts",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Only the model runs on Cloudflare. Each request uses the AI allowance.
+  "ai": { "binding": "AI", "remote": true }
+}

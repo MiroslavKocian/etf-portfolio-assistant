@@ -5,9 +5,9 @@ import {
   allocationQuestions,
   calculateQuestionnaireAllocation,
 } from "./allocation-questionnaire.ts";
-// Use the same maximum for the slider and the allocation calculation.
-import { maximumHorizonYears } from "./allocation.ts";
-// Show the button and sample text below the calculated result.
+// Share the slider's labels and maximum with the explanation and calculation.
+import { describeHorizon, maximumHorizonYears } from "./allocation.ts";
+// Show the explanation button below the calculated result.
 import { AllocationExplanation } from "./AllocationExplanation.tsx";
 
 // `AllocationCalculator` updates the result as the visitor changes an answer.
@@ -16,12 +16,8 @@ export function AllocationCalculator() {
   const [yearsUntilNeeded, setYearsUntilNeeded] = useState(0);
   // `Record<string, string>` stores each selected answer under its question ID.
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  // `?` picks "year" for exactly 1 and "years" for every other number.
-  const yearLabel = yearsUntilNeeded === 1 ? "year" : "years";
-  // The final position represents money I do not expect to withdraw.
-  const horizonLabel = yearsUntilNeeded === maximumHorizonYears
-    ? "I would never need them"
-    : `${yearsUntilNeeded} ${yearLabel}`;
+  // The last slider position represents money I do not expect to withdraw.
+  const horizonLabel = describeHorizon(yearsUntilNeeded);
 
   // Use the latest slider value and answers to calculate the split.
   const result = calculateQuestionnaireAllocation(yearsUntilNeeded, answers);
@@ -147,6 +143,8 @@ export function AllocationCalculator() {
       {/* A new `key` starts with the explanation hidden after any change. */}
       <AllocationExplanation
         key={JSON.stringify([yearsUntilNeeded, answers])}
+        yearsUntilNeeded={yearsUntilNeeded}
+        answers={answers}
         result={result}
       />
     </section>

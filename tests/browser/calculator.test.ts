@@ -51,6 +51,59 @@ test("explains the current result only on request", async ({ page }) => {
     .toBeVisible();
 });
 
+test("clears the four-year explanation when experience or risk changes", async ({ page }) => {
+  await openCalculator(page);
+  const explain = page.getByRole("button", { name: "Explain my result" });
+  const sample = page.getByText("Sample explanation.");
+
+  // At four years, the three answers change stocks by -20, 0, and -10 points.
+  const slider = page.getByRole("slider");
+  for (let year = 1; year <= 4; year++) await slider.press("ArrowRight");
+  await page.locator("#goal").selectOption("fixed-date");
+  await page.locator("#experience").selectOption("no-downturn");
+  await page.locator("#risk").selectOption("unsure");
+  await explain.click();
+  await expect(sample).toBeVisible();
+  await expect(page.getByText(/starting point of 30% stocks/)).toBeVisible();
+  await expect(page.getByText(/puts 0% in stocks and 100% in bonds/))
+    .toBeVisible();
+
+  // Compare the explanation with the exact wording of each selected option.
+  const answers = page.getByRole("region", { name: "My answers" });
+  const labels = await page.locator("select option:checked").allTextContents();
+  await expect(answers.getByRole("listitem")).toHaveText(labels);
+
+  // Clearing a zero-point answer must remove its sentence even at the same split.
+  await page.locator("#experience").selectOption("");
+  await expect(answers).toBeHidden();
+  await explain.click();
+  await expect(answers.getByRole("listitem")).toHaveText([
+    labels[0],
+    labels[2],
+  ]);
+
+  // A beginner loses five more points. Stocks stay at the lower limit of 0%.
+  await page.locator("#experience").selectOption("new");
+  await expect(sample).toBeHidden();
+  await explain.click();
+  await expect(page.getByText(/puts 0% in stocks and 100% in bonds/))
+    .toBeVisible();
+
+  // Selling also leaves stocks at 0%. The previous explanation still expires.
+  await page.locator("#risk").selectOption("sell");
+  await expect(sample).toBeHidden();
+  await explain.click();
+  await expect(page.getByText(/puts 0% in stocks and 100% in bonds/))
+    .toBeVisible();
+
+  // Holding removes the risk deduction, leaving 30 minus 20 minus 5.
+  await page.locator("#risk").selectOption("hold");
+  await expect(sample).toBeHidden();
+  await explain.click();
+  await expect(page.getByText(/puts 5% in stocks and 95% in bonds/))
+    .toBeVisible();
+});
+
 test("opens the calculator only after every item is checked and I continue", async ({ page }) => {
   const checkboxes = page.getByRole("checkbox");
   const continueButton = page.getByRole("button", { name: continueLabel });

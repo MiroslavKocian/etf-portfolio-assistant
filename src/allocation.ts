@@ -16,6 +16,13 @@ export type AllocationResult =
 // The calculation and the slider both stop at 50 years.
 export const maximumHorizonYears = 50;
 
+// Share the slider wording with the explanation so 50 means no withdrawal.
+export function describeHorizon(years: number) {
+  if (years === maximumHorizonYears) return "I would never need them";
+  // Use the singular for exactly one year.
+  return `${years} ${years === 1 ? "year" : "years"}`;
+}
+
 // Both bounds include the stated number of completed whole years.
 // The first row covers 2 or 3 completed years. A value of 3.99 counts as 3.
 // `[...]` lists the rows. `const` keeps this name tied to that list.

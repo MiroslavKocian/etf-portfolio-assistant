@@ -12,6 +12,11 @@ __pycache__/
 # Local settings may contain API keys or other secrets.
 .env
 
+# Wrangler stores local Cloudflare settings and development secrets here.
+.wrangler/
+.dev.vars
+.dev.vars.*
+
 # npm ci downloads the packages listed in package-lock.json.
 node_modules/
 

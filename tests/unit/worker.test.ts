@@ -12,7 +12,7 @@ function submit(body: string, mediaType = "application/json") {
   });
 }
 
-Deno.test("sends the four-year result to AI once and returns a choice", async () => {
+Deno.test("sends the four-year result to AI once and returns generated prose", async () => {
   // Use the example from the page. Extra text must stay out of the model input.
   const answers = {
     goal: "fixed-date",
@@ -38,14 +38,20 @@ Deno.test("sends the four-year result to AI once and returns a choice", async ()
         equal(details.result.bondsPercent, 100);
         // `Promise.resolve` gives the Worker a reply like a completed AI call.
         return Promise.resolve({
-          choices: [{ message: { content: "2" } }],
+          choices: [{
+            message: {
+              content: "A drop near the deadline leaves less time to recover.",
+            },
+          }],
         });
       },
     },
   });
   equal(calls, 1);
   equal(response.status, 200);
-  deepStrictEqual(await response.json(), { choice: 2 });
+  deepStrictEqual(await response.json(), {
+    explanation: "A drop near the deadline leaves less time to recover.",
+  });
 });
 
 Deno.test("invalid input uses no AI and a failed request gets no retry", async () => {
@@ -78,11 +84,11 @@ Deno.test("invalid input uses no AI and a failed request gets no retry", async (
   equal(calls, 1);
 });
 
-Deno.test("rejects invented history and invalid reason numbers", async () => {
+Deno.test("rejects invented history and invalid explanations", async () => {
   const invention =
     "My experience with stocks through minor upturns leaves my split unchanged.";
-  for (const content of [invention, "", "0", "3", "1.5", "1 " + invention]) {
-    // At zero years only the two reserve reasons are available.
+  const invented = "Minor upturns kept the stock adjustment neutral.";
+  for (const content of [invention, invented, "", "0", "3", "1.5"]) {
     const response = await worker.fetch(submit('{"years":0,"answers":{}}'), {
       AI: {
         run() {
@@ -107,7 +113,11 @@ Deno.test("checks the Pages origin and both limits before using AI", async () =>
       run() {
         calls++;
         return Promise.resolve({
-          choices: [{ message: { content: "1" } }],
+          choices: [{
+            message: {
+              content: "A short horizon leaves less time to recover.",
+            },
+          }],
         });
       },
     },

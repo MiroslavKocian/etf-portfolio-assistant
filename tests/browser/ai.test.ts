@@ -2,17 +2,20 @@
 import { expect, test } from "@playwright/test";
 import { openCalculator } from "./open-calculator.ts";
 
+const generated =
+  "A fixed deadline leaves less time for a recovery after a market drop.";
+
 test.beforeEach(async ({ page }) => {
   await page.goto("http://127.0.0.1:4175/", { waitUntil: "domcontentloaded" });
 });
 
-test("accepts only local reasons and clears late replies", async ({ page }) => {
+test("displays generated prose and clears late replies", async ({ page }) => {
   let calls = 0;
   // Hold the last response until the visitor has changed a blank answer.
   const pending = Promise.withResolvers<void>();
   await page.route("**/api/explain", async (route) => {
     calls++;
-    if (calls === 1) return route.fulfill({ json: { choice: 2 } });
+    if (calls === 1) return route.fulfill({ json: { explanation: generated } });
     if (calls === 2) {
       return route.fulfill({
         json: {
@@ -22,7 +25,7 @@ test("accepts only local reasons and clears late replies", async ({ page }) => {
       });
     }
     await pending.promise;
-    await route.fulfill({ json: { choice: 1 } });
+    await route.fulfill({ json: { explanation: generated } });
   });
   await openCalculator(page);
   const slider = page.getByRole("slider");
@@ -35,8 +38,8 @@ test("accepts only local reasons and clears late replies", async ({ page }) => {
   const status = page.locator('[role="status"]');
   expect(calls).toBe(0);
   await explain.click();
-  await expect(status).toContainText("AI chose the first reason.");
-  await expect(status).toContainText(/first reason\. A fixed/);
+  await expect(status).toContainText("AI explanation.");
+  await expect(status).toContainText(generated);
   await expect(status.locator("li")).toHaveText(
     await page.locator("select option:checked").allTextContents(),
   );

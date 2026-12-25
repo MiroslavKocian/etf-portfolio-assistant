@@ -21,11 +21,11 @@ Changing any answer or moving the slider clears the explanation immediately.
 | --- | --- |
 | GitHub Pages | Uses the public Worker. Visitors need no Cloudflare account. |
 | Local `npm.cmd run dev` | Shows a sample in the browser. No AI allowance used. |
-| Local `npm.cmd run dev:ai` with the Worker running | Asks Cloudflare to choose the first reason. The app supplies every sentence. |
+| Local `npm.cmd run dev:ai` with the Worker running | Cloudflare generates a fresh explanation. |
 
-The calculator sets all percentages. These are my educational examples. The
-model can pick a less useful opening, but only a number identifying an available
-reason is accepted. The browser builds the text from the current rules.
+The calculator supplies the percentages and exact answers. Cloudflare AI
+writes the explanation in its own words. It can make mistakes. The app rejects
+empty replies and some invented personal claims, then shows a sample.
 
 ## How I run the demo on Windows
 
@@ -162,7 +162,7 @@ is no automatic retry. The public demo has its own Worker and uses the same fall
 GitHub Pages serves static files. On a click the browser sends the same slider
 position and answer codes to the public Cloudflare Worker. Cloudflare sees
 the connection address for rate limiting. The model receives calculated
-details and numbered reasons. Only a valid number can change their order.
+details and relevant rules. The model writes a short paragraph.
 An error, timeout or request limit opens the sample.
 
 [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)
@@ -266,14 +266,14 @@ short-term savings and clears the previous explanation.
   [`src/allocation-questionnaire.ts`](src/allocation-questionnaire.ts).
 - I set the size and colors of the bar in
   [`src/allocation.css`](src/allocation.css).
-- I prepare the approved reasons and AI input in
+- I prepare the AI instructions and calculated input in
   [allocation-explanation.ts](src/allocation-explanation.ts).
-- I validate requests and the chosen number in [worker.ts](src/worker.ts).
+- I validate requests and the generated paragraph in [worker.ts](src/worker.ts).
   [wrangler.jsonc](wrangler.jsonc) connects the local Worker to Workers AI.
 
 ## Where I keep the tests
 
-- I check which reasons Cloudflare can choose in
+- I check the information sent to Cloudflare in
   [allocation-explanation.test.ts](tests/unit/allocation-explanation.test.ts).
 - I simulate good and bad model responses in
   [worker.test.ts](tests/unit/worker.test.ts).

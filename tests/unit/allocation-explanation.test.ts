@@ -27,17 +27,18 @@ Deno.test("requests reasons for the four-year example and its bond risk", () => 
   const adjustments = details.result.adjustments;
   deepStrictEqual(details.result.startingStocksPercent, 30);
   deepStrictEqual(adjustments.map((item) => item.points), [-20, 0, -10]);
-  match(details.reasons[1].text, /fixed deadline/);
-  match(details.reasons[2].text, /neutral experience/);
-  match(details.reasons[3].text, /easier to tolerate/);
+  match(adjustments[0].reason, /fixed deadline/);
+  match(adjustments[1].reason, /neutral experience/);
+  match(adjustments[2].reason, /easier to tolerate/);
   deepStrictEqual(details.result.stocksPercent, 0);
   deepStrictEqual(details.result.bondsPercent, 100);
 
   // The model receives general reasons without the visitor's original wording.
   doesNotMatch(JSON.stringify(details), /questionnaire|I’ve invested|I’m/);
-  match(instructions, /only its number/);
-  match(JSON.stringify(details.reasons), /Bonds can also lose value/);
-  doesNotMatch(JSON.stringify(details.reasons), /keep stocks at/);
+  match(instructions, /original paragraph/);
+  match(instructions, /bonds can lose value/);
+  match(instructions, /both final percentages/);
+  doesNotMatch(instructions, /limit correction/);
 });
 
 Deno.test("without answers the model gets no questionnaire adjustments", () => {
@@ -63,7 +64,7 @@ Deno.test("clearing experience leaves the four-year result unchanged", () => {
   if (details.result.kind !== "allocation") throw new Error("Expected a split");
   const adjustments = details.result.adjustments;
   deepStrictEqual(adjustments.map((item) => item.points), [-20, -10]);
-  match(details.reasons[2].text, /easier to tolerate/);
+  match(adjustments[1].reason, /easier to tolerate/);
   doesNotMatch(JSON.stringify(details), /Unanswered|Investment experience/);
   const completed = { ...answers, experience: "no-downturn" };
   deepStrictEqual(result, calculateQuestionnaireAllocation(4, completed));
@@ -85,7 +86,6 @@ Deno.test("keeps the final slider label and the stock limit adjustment", () => {
   deepStrictEqual(details.result.adjustments.length, 3);
   deepStrictEqual(details.result.limitAdjustment, -10);
   match(instructions, /limit correction/);
-  match(JSON.stringify(details.reasons), /removes 10 points/);
 });
 
 Deno.test("explains the lower limit only when it changes the split", () => {
@@ -97,7 +97,8 @@ Deno.test("explains the lower limit only when it changes the split", () => {
     answers,
     result,
   });
-  match(JSON.stringify(details.reasons), /adds 10 points/);
+  if (details.result.kind !== "allocation") throw new Error("Expected a split");
+  deepStrictEqual(details.result.limitAdjustment, 10);
 });
 
 Deno.test("keeps both short-term results without adding percentages", () => {
@@ -114,9 +115,8 @@ Deno.test("keeps both short-term results without adding percentages", () => {
       kind: years === 2 ? "short-term-savings" : "short-term-reserve",
     });
     // Ask for the correct short-term outcome without inventing a split.
-    const outcome = years === 2 ? /short-term savings/ : /short-term reserve/;
-    match(details.reasons[0].text, outcome);
+    match(instructions, /short-term outcome/);
     doesNotMatch(JSON.stringify(details), /Percent|adjustments/);
-    match(instructions, /only its number/);
+    match(instructions, /original paragraph/);
   }
 });

@@ -5,10 +5,10 @@ import {
 } from "./allocation-questionnaire.ts";
 // Use the same slider limits and wording as the page.
 import { describeHorizon, maximumHorizonYears } from "./allocation.ts";
-// Prepare the numbered reasons here so visitors cannot replace them.
+// Build the model instructions from the validated example.
 import {
   createExplanationRequest,
-  validChoice,
+  validExplanation,
 } from "./allocation-explanation.ts";
 
 // Each limiter counts accepted submissions for a given key within a minute.
@@ -133,19 +133,15 @@ async function explain(request: Request, env: Environment) {
         { role: "system", content: instructions },
         { role: "user", content: JSON.stringify(details) },
       ],
-      max_completion_tokens: 32,
+      max_completion_tokens: 256,
       chat_template_kwargs: { enable_thinking: false },
     });
-    // Reject extra words, invented claims and numbers outside this example.
-    const content = reply.choices[0]?.message.content?.trim();
-    const choice = Number(content);
-    if (
-      !content || !/^[1-9]$/.test(content) ||
-      !validChoice(choice, details.reasons.length)
-    ) {
-      throw new Error("Invalid reason number");
+    // Reject empty replies and common invented-history claims.
+    const explanation = reply.choices[0]?.message.content?.trim();
+    if (!validExplanation(explanation)) {
+      throw new Error("Invalid explanation");
     }
-    return Response.json({ choice });
+    return Response.json({ explanation });
   } catch (error) {
     console.error("Workers AI could not explain the result", error);
     return new Response("Explanation unavailable", { status: 503 });

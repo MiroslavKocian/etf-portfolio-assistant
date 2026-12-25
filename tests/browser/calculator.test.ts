@@ -17,6 +17,9 @@ const startingSplits = [
 ] as const;
 
 // Find the slider by the question that labels it for the user.
+const generated =
+  "A fixed deadline leaves less time for a recovery after a market drop.";
+
 const sliderLabel = "How many years until I first need this money?";
 
 // `beforeEach` opens a fresh copy of the page before every test.
@@ -32,7 +35,7 @@ test("explains the result @pages", async ({ page }) => {
     requests++;
     if (endpoint && requests === 1) {
       expect(route.request().url()).toBe(endpoint);
-      return route.fulfill({ json: { choice: 1 } });
+      return route.fulfill({ json: { explanation: generated } });
     }
     return route.abort();
   });
@@ -44,7 +47,7 @@ test("explains the result @pages", async ({ page }) => {
   await expect(sample).toBeHidden();
   await explain.click();
   if (endpoint) {
-    await expect(page.getByText("AI chose the first reason.")).toBeVisible();
+    await expect(page.getByText("AI explanation.")).toBeVisible();
     // Simulate an unavailable public Worker on the next click.
     await explain.click();
   }

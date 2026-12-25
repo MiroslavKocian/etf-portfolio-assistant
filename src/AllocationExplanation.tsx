@@ -6,9 +6,8 @@ import { useState } from "react";
 // Use the calculator's answers and result for this slider position.
 import {
   type ExplanationInputs,
-  explanationReasons,
   selectedAnswers,
-  validChoice,
+  validExplanation,
 } from "./allocation-explanation.ts";
 
 // Only a configured build or the local AI command can contact the Worker.
@@ -53,14 +52,12 @@ export function AllocationExplanation(
       });
       if (!response.ok) throw new Error(`Worker returned ${response.status}`);
 
-      // Build the paragraph locally. Even a forged reply can only pick a reason.
+      // React displays the generated paragraph as plain text.
       const reply = await response.json();
-      const reasons = explanationReasons({ answers, result });
-      if (!validChoice(reply?.choice, reasons.length)) {
-        throw new Error("Invalid reason number");
+      if (!validExplanation(reply?.explanation)) {
+        throw new Error("Invalid explanation");
       }
-      const [first] = reasons.splice(reply.choice - 1, 1);
-      setParagraph([first, ...reasons].join(" "));
+      setParagraph(reply.explanation.trim());
     } catch (error) {
       console.error("Could not load the AI explanation", error);
       setShowSample(true);
@@ -75,9 +72,8 @@ export function AllocationExplanation(
     <>
       {endpoint && (
         <p>
-          Explain my result sends the time horizon and answer codes to the
-          Worker. Cloudflare AI uses the calculated result and rules to choose
-          the first reason. The demo supplies the wording.
+          Cloudflare AI uses the time horizon, result and selected rules to
+          explain the split. AI can make mistakes.
         </p>
       )}
       <button
@@ -100,7 +96,7 @@ export function AllocationExplanation(
         {loading && <p>Preparing my explanation…</p>}
         {paragraph && (
           <p>
-            <strong>AI chose the first reason.</strong> {paragraph}
+            <strong>AI explanation.</strong> {paragraph}
           </p>
         )}
         {showSample && endpoint && <p>AI is unavailable right now.</p>}

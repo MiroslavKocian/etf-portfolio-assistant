@@ -47,7 +47,8 @@ export const allocationQuestions = [
       },
       {
         value: "no-downturn",
-        reason: "The demo treats this as its neutral experience setting.",
+        reason:
+          "Stock investing without a major downturn is the baseline here, so the stock share stays unchanged.",
         label: "I’ve invested in stocks but haven’t seen a major downturn.",
         stockPoints: 0,
       },
@@ -74,7 +75,8 @@ export const allocationQuestions = [
       },
       {
         value: "hold",
-        reason: "Following the plan calls for no extra reduction in this demo.",
+        reason:
+          "Sticking to the plan means holding through the drop, so the demo makes no further cut for selling risk.",
         label: "I’d keep my investments and stick to my plan.",
         stockPoints: 0,
       },

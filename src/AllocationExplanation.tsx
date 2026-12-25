@@ -9,6 +9,7 @@ import {
   createExplanationRequest,
   type ExplanationInputs,
   selectedAnswers,
+  stockLimitExplanation,
 } from "./allocation-explanation.ts";
 
 // Only a configured build or the local AI command can contact the Worker.
@@ -81,11 +82,8 @@ export function AllocationExplanation(
           `${item.title}: ${sign}${item.points} points. ${reason}`,
         );
       }
-      if (reasons.limit) {
-        lines.push(
-          `Stock limit: ${result.limitAdjustment} points. ${reasons.limit}`,
-        );
-      }
+      const correction = stockLimitExplanation(result);
+      if (correction) lines.push(correction);
       lines.push(
         `Final split: ${result.stocksPercent}% stocks, ${result.bondsPercent}% bonds.`,
       );

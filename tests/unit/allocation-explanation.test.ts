@@ -8,6 +8,7 @@ import {
 import {
   checkedReasons,
   createExplanationRequest,
+  stockLimitExplanation,
 } from "../../src/allocation-explanation.ts";
 
 Deno.test("requests reasons for the four-year example and its bond risk", () => {
@@ -87,7 +88,7 @@ Deno.test("keeps the final slider label and the stock limit adjustment", () => {
   if (details.result.kind !== "allocation") throw new Error("Expected a split");
   deepStrictEqual(details.result.adjustments.length, 3);
   deepStrictEqual(details.result.limitAdjustment, -10);
-  match(details.topics.limit, /allowed range/);
+  deepStrictEqual(details.topics.limit, undefined);
   match(instructions, /No numbers/);
 });
 
@@ -154,4 +155,18 @@ Deno.test("checks every selected rule in the 55/45 example", () => {
     checkedReasons({ ...reasons, extra: reasons.goal }, keys),
     null,
   );
+});
+
+Deno.test("explains signed stock corrections only beyond the limits", () => {
+  for (
+    const [stocksPercent, limitAdjustment, expected] of [
+      [0, 5, /\+5 points.*-5%.*minimum of 0%/],
+      [0, 10, /\+10 points.*-10%.*minimum of 0%/],
+      [100, -15, /-15 points.*115%.*maximum of 100%/],
+      [0, 0, /^$/],
+      [100, 0, /^$/],
+    ] as const
+  ) {
+    match(stockLimitExplanation({ stocksPercent, limitAdjustment }), expected);
+  }
 });

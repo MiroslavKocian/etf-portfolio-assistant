@@ -62,9 +62,6 @@ export function createExplanationRequest(inputs: ExplanationInputs) {
     if (item.points !== 0) topics[answer.id] = context + ": " + answer.reason;
     return { ...item, reason: answer.reason };
   });
-  if (result.limitAdjustment !== 0) {
-    topics.limit = "Explain why a stock share cannot exceed the allowed range.";
-  }
   if (result.bondsPercent > 0) {
     topics.bonds = "Explain why bonds can lose value when interest rates rise.";
   }
@@ -98,4 +95,20 @@ export function checkedReasons(value: unknown, keys: string[]) {
     reasons[key] = sentence;
   }
   return reasons;
+}
+
+// Undo the calculator's correction to show where the original total landed.
+export function stockLimitExplanation(
+  { stocksPercent, limitAdjustment }: {
+    stocksPercent: number;
+    limitAdjustment: number;
+  },
+) {
+  if (limitAdjustment === 0) return "";
+  const before = stocksPercent - limitAdjustment;
+  const sign = limitAdjustment > 0 ? "+" : "";
+  const boundary = limitAdjustment > 0 ? "minimum" : "maximum";
+  return `Stock limit: ${sign}${limitAdjustment} points. ` +
+    `The adjustments brought stocks to ${before}%. ` +
+    `The demo applies its ${boundary} of ${stocksPercent}% stocks.`;
 }

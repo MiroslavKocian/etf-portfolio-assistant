@@ -30,6 +30,7 @@ export function AllocationExplanation(
   // Keep the sample available when the local server or free AI is unavailable.
   const [showSample, setShowSample] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [mixed, setMixed] = useState(false);
   const [paragraph, setParagraph] = useState("");
   // Use the original dropdown text for both the live and sample explanations.
   const selections = selectedAnswers(answers);
@@ -43,6 +44,7 @@ export function AllocationExplanation(
 
     setLoading(true);
     setShowSample(false);
+    setMixed(false);
     setParagraph("");
     try {
       // Send only the slider and answers. Stop waiting after 30 seconds.
@@ -69,14 +71,18 @@ export function AllocationExplanation(
         setParagraph(reasons.horizon);
         return;
       }
+      // Fill only missing topics. Keep every accepted sentence in its place.
+      setMixed(Object.keys(reasons).length < keys.length);
+      const horizon = reasons.horizon ??
+        "The demo uses the time horizon to set the starting stock share.";
       const lines = [
-        `Starting stocks: ${result.startingStocksPercent}%. ${reasons.horizon}`,
+        `Starting stocks: ${result.startingStocksPercent}%. ${horizon}`,
       ];
       for (const item of result.adjustments) {
         // A selected baseline has a specific reason. A blank has none.
         const selection = selections.find((entry) => entry.id === item.id);
         if (!selection) continue;
-        const reason = item.points === 0 ? selection.reason : reasons[item.id];
+        const reason = reasons[item.id] ?? selection.reason;
         const sign = item.points > 0 ? "+" : "";
         lines.push(
           `${item.title}: ${sign}${item.points} points. ${reason}`,
@@ -87,7 +93,9 @@ export function AllocationExplanation(
       lines.push(
         `Final split: ${result.stocksPercent}% stocks, ${result.bondsPercent}% bonds.`,
       );
-      if (reasons.bonds) lines.push(reasons.bonds);
+      if (result.bondsPercent > 0) {
+        lines.push(reasons.bonds ?? "Bonds can also lose value.");
+      }
       setParagraph(lines.join("\n"));
     } catch (error) {
       console.error("Could not load the AI explanation", error);
@@ -128,12 +136,13 @@ export function AllocationExplanation(
         {paragraph && (
           <section aria-label="Explanation">
             <strong>AI explanation.</strong>
+            {mixed && <p>The calculator supplied some reasons.</p>}
             <ul>
               {paragraph.split("\n").map((line) => <li key={line}>{line}</li>)}
             </ul>
           </section>
         )}
-        {showSample && endpoint && <p>AI is unavailable right now.</p>}
+        {showSample && endpoint && <p>The AI reply could not be used.</p>}
         {showSample && (
           <p>
             <strong>Sample explanation.</strong> {result.kind === "allocation"

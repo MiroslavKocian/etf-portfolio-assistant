@@ -141,6 +141,8 @@ Deno.test("checks every selected rule in the 55/45 example", () => {
     keys.map((key) => [key, "A shorter deadline can restrict recovery time."]),
   );
   deepStrictEqual(checkedReasons(reasons, keys), reasons);
+  const { goal: original, ...remaining } = reasons;
+  match(original, /recovery/);
   for (
     const goal of [
       "No points are awarded for missing answers.",
@@ -148,12 +150,12 @@ Deno.test("checks every selected rule in the 55/45 example", () => {
       "The final stock share becomes 80%.",
     ]
   ) {
-    deepStrictEqual(checkedReasons({ ...reasons, goal }, keys), null);
+    deepStrictEqual(checkedReasons({ ...reasons, goal }, keys), remaining);
   }
-  deepStrictEqual(checkedReasons({ ...reasons, risk: undefined }, keys), null);
+  deepStrictEqual(checkedReasons(remaining, keys), remaining);
   deepStrictEqual(
     checkedReasons({ ...reasons, extra: reasons.goal }, keys),
-    null,
+    reasons,
   );
 });
 

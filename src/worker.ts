@@ -141,11 +141,15 @@ async function explain(request: Request, env: Environment) {
     const reasons = checkedReasons(
       JSON.parse(content ?? ""),
       Object.keys(details.topics),
+      (topic, rule) => console.warn("Rejected AI sentence", { topic, rule }),
     );
     if (!reasons) throw new Error("Invalid explanation");
     return Response.json({ reasons });
   } catch (error) {
-    console.error("Workers AI could not explain the result", error);
+    console.error(
+      "Explanation failed",
+      error instanceof SyntaxError ? "Invalid model JSON" : error,
+    );
     return new Response("Explanation unavailable", { status: 503 });
   }
 }

@@ -75,7 +75,7 @@ test("uses the sample after a failed request or timeout", async ({ page }) => {
   );
   await button.click();
   await expect(sample).toBeVisible();
-  await expect(page.locator('[role="status"]')).toContainText("AI is");
+  await expect(page.locator('[role="status"]')).toContainText("AI reply");
 
   // Shorten the browser's native timeout while keeping the request open.
   await page.evaluate(() => {
@@ -90,7 +90,7 @@ test("uses the sample after a failed request or timeout", async ({ page }) => {
     await sent;
     await expect(button).toBeEnabled();
     await expect(sample).toBeVisible();
-    await expect(page.locator('[role="status"]')).toContainText("AI is");
+    await expect(page.locator('[role="status"]')).toContainText("AI reply");
   } finally {
     waiting.resolve();
   }
@@ -114,4 +114,28 @@ test("explains both selected zeroes at ten percent stocks", async ({ page }) => 
   await expect(lines.nth(2)).toContainText(/0 points.*baseline/);
   await expect(lines.nth(3)).toContainText(/0 points.*holding/);
   await expect(lines.nth(4)).toContainText("10% stocks, 90% bonds");
+});
+
+test("keeps valid AI reasons when one sentence fails", async ({ page }) => {
+  await page.route(
+    "**/api/explain",
+    (route) =>
+      route.fulfill({
+        json: {
+          reasons: {
+            horizon: generated.slice(0, -1),
+            bonds: "The result promises a guaranteed 90% return.",
+          },
+        },
+      }),
+  );
+  await openCalculator(page);
+  await page.getByRole("slider").press("ArrowRight");
+  await page.getByRole("slider").press("ArrowRight");
+  await page.getByRole("button", { name: "Explain my result" }).click();
+  const status = page.locator('[role="status"]');
+  await expect(status).toContainText(generated);
+  await expect(status).toContainText("Bonds can also lose value.");
+  await expect(status).toContainText("calculator supplied");
+  await expect(status).not.toContainText("guaranteed");
 });

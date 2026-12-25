@@ -75,26 +75,45 @@ export function createExplanationRequest(inputs: ExplanationInputs) {
   };
 }
 
-// Reject malformed or unrelated sentences before displaying any part.
-export function checkedReasons(value: unknown, keys: string[]) {
+// Check each expected key independently. Never log the supplied sentence.
+export function checkedReasons(
+  value: unknown,
+  keys: string[],
+  reject?: (topic: string, rule: string) => void,
+) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const entries = Object.entries(value);
-  if (entries.length !== keys.length) return null;
   const reasons: Record<string, string> = {};
-  for (const [key, sentence] of entries) {
+  for (const key of keys) {
+    const raw = entries.find(([name]) => name === key)?.[1];
+    if (typeof raw !== "string") {
+      reject?.(key, "missing or non-text");
+      continue;
+    }
+    // Repair a missing full stop without changing the model's words.
+    const text = raw.trim();
+    const sentence = /[.!?]$/.test(text) ? text : text + ".";
+    if (sentence.length < 20 || sentence.length > 300) {
+      reject?.(key, "length");
+      continue;
+    }
+    if (!/^[A-Z][^.!?<>%0-9\n]+[.!]$/.test(sentence)) {
+      reject?.(key, "sentence format or numbers");
+      continue;
+    }
     if (
-      !keys.includes(key) || typeof sentence !== "string" ||
       /\b(cannot|prevents?|guarantees?|forces?|always|never|stress)\b/i
         .test(sentence) ||
-      sentence.length < 20 || sentence.length > 300 ||
-      !/^[A-Z][^.!?<>%0-9\n]+[.!]$/.test(sentence) ||
       /\b(i|my|me|we|you|your|visitor|investor|missing|blank|skipped|unanswered|points|awarded|chose|chooses|must|should)\b/i
         .test(sentence) ||
       /\b(minor|small) (upturns?|gains?)\b/i.test(sentence)
-    ) return null;
+    ) {
+      reject?.(key, "unsupported wording");
+      continue;
+    }
     reasons[key] = sentence;
   }
-  return reasons;
+  return Object.keys(reasons).length ? reasons : null;
 }
 
 // Undo the calculator's correction to show where the original total landed.

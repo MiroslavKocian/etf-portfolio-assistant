@@ -45,7 +45,7 @@ export function createExplanationRequest(inputs: ExplanationInputs) {
   if (result.kind !== "allocation") {
     topics.horizon = result.kind === "short-term-savings"
       ? "Fixed expense before year four. Explain why a drop could cause a shortfall."
-      : "Less than two years before withdrawal. Explain the need for a reserve.";
+      : "Withdrawal soon. A drop can leave too little cash to pay an expense.";
     return {
       instructions: instructions.join("\n"),
       details: { timeHorizon: horizonLabel, result, topics },
@@ -54,6 +54,11 @@ export function createExplanationRequest(inputs: ExplanationInputs) {
 
   topics.horizon =
     "Explain why this horizon affects the time available to recover losses.";
+  // The first two allocation bands leave little time before withdrawal.
+  if (result.startingStocksPercent <= 30) {
+    topics.horizon =
+      "Short horizon. Explain why losses may still be present at withdrawal.";
+  }
   if (horizonLabel === describeHorizon(maximumHorizonYears)) {
     topics.horizon =
       "Explain how flexible timing allows waiting after a drop. No deadline.";
@@ -112,6 +117,8 @@ export function checkedReasons(
       /\b(cannot|prevents?|guarantees?|forces?|always|never|stress)\b/i
         .test(sentence) ||
       /\b(i|my|me|we|you|your|visitor|investor|missing|blank|skipped|unanswered|points|awarded|chose|chooses|must|should)\b/i
+        .test(sentence) ||
+      /\b(cause|causes|create|creates|increase|increases) (market )?volatility\b/i
         .test(sentence) ||
       /\b(minor|small) (upturns?|gains?)\b/i.test(sentence)
     ) {

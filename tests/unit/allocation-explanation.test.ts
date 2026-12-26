@@ -179,3 +179,21 @@ Deno.test("explains signed stock corrections only beyond the limits", () => {
     match(stockLimitExplanation({ stocksPercent, limitAdjustment }), expected);
   }
 });
+
+Deno.test("distinguishes short horizons from the cause of volatility", () => {
+  for (const year of [2, 3, 4, 6]) {
+    const { details } = createExplanationRequest({
+      horizonLabel: year + " years",
+      answers: {},
+      result: calculateQuestionnaireAllocation(year, {}),
+    });
+    match(details.topics.horizon, /Short horizon/);
+  }
+  deepStrictEqual(
+    checkedReasons({
+      horizon:
+        "Short timeframes may cause volatility that could impact savings.",
+    }, ["horizon"]),
+    null,
+  );
+});

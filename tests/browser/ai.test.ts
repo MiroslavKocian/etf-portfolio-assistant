@@ -154,3 +154,16 @@ test("explains the last position without any answers", async ({ page }) => {
   await expect(status).not.toContainText("My answers");
   await expect(status).not.toContainText("Sample explanation");
 });
+
+test("resolves a fixed deadline before explaining the last position", async ({ page }) => {
+  await openCalculator(page);
+  const slider = page.getByRole("slider");
+  const explain = page.getByRole("button", { name: "Explain my result" });
+  await slider.press("End");
+  await page.locator("#goal").selectOption("fixed-date");
+  await expect(page.getByRole("alert")).toContainText("fixed date");
+  await expect(explain).toBeHidden();
+  await slider.press("ArrowLeft");
+  await expect(explain).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});

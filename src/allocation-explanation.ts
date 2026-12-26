@@ -1,4 +1,5 @@
 // Use the same answer wording and calculation details as the calculator.
+import { describeHorizon, maximumHorizonYears } from "./allocation.ts";
 import {
   allocationQuestions,
   type calculateQuestionnaireAllocation,
@@ -53,7 +54,7 @@ export function createExplanationRequest(inputs: ExplanationInputs) {
 
   topics.horizon =
     "Explain why this horizon affects the time available to recover losses.";
-  if (result.startingStocksPercent === 100) {
+  if (horizonLabel === describeHorizon(maximumHorizonYears)) {
     topics.horizon =
       "Explain how flexible timing allows waiting after a drop. No deadline.";
   }
@@ -63,7 +64,9 @@ export function createExplanationRequest(inputs: ExplanationInputs) {
     // State the selected setting as a rule, without claiming a personal event.
     const context = answer.value.replaceAll("-", " ");
     // The page explains neutral rules exactly, without guessing personal history.
-    if (item.points !== 0) topics[answer.id] = context + ": " + answer.reason;
+    if (item.points !== 0 && answer.id !== "experience") {
+      topics[answer.id] = context + ": " + answer.reason;
+    }
     return { ...item, reason: answer.reason };
   });
   if (result.bondsPercent > 0) {
@@ -113,6 +116,10 @@ export function checkedReasons(
       /\b(minor|small) (upturns?|gains?)\b/i.test(sentence)
     ) {
       reject?.(key, "unsupported wording");
+      continue;
+    }
+    if (Object.values(reasons).includes(sentence)) {
+      reject?.(key, "duplicate reason");
       continue;
     }
     reasons[key] = sentence;

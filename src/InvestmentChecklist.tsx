@@ -59,6 +59,7 @@ export function InvestmentChecklist({
     <fieldset className="investment-checklist">
       {/* `legend` gives the group of checkboxes a name. */}
       <legend>What I review before I invest</legend>
+      {calculatorOpen && <p>Changing a check resets the calculator.</p>}
       {checklistItems.map((item, itemIndex) => (
         // `key` tells React which row this is. The label is clickable.
         <label key={item.title}>

@@ -85,14 +85,30 @@ export function AllocationCalculator() {
                 </option>
               ))}
             </select>
+            <small className="selected-answer">
+              {question.options.find((option) =>
+                option.value === answers[question.id]
+              )?.label}
+            </small>
           </div>
         ))}
       </div>
+      {yearsUntilNeeded === maximumHorizonYears &&
+        answers.goal === "fixed-date" && (
+        <p role="alert">
+          A fixed date conflicts with never needing the money. Change the slider
+          or the goal before requesting an explanation.
+        </p>
+      )}
       <h2>My illustrative allocation</h2>
       {/* Only split results have stock and bond percentages to show. */}
       {result.kind === "allocation"
         ? (
-          <section className="allocation-result" aria-label="Model allocation">
+          <section
+            className="allocation-result"
+            aria-label="Model allocation"
+            aria-live="polite"
+          >
             {/* `className` applies the matching color from allocation.css. */}
             <p>
               <span className="allocation-stocks-label">
@@ -134,19 +150,22 @@ export function AllocationCalculator() {
           </section>
         )
         : (
-          <p>
+          <p aria-live="polite">
             {result.kind === "short-term-savings"
               ? "Short-term savings"
               : "Short-term reserve"}
           </p>
         )}
       {/* A new `key` starts with the explanation hidden after any change. */}
-      <AllocationExplanation
-        key={JSON.stringify([yearsUntilNeeded, answers])}
-        yearsUntilNeeded={yearsUntilNeeded}
-        answers={answers}
-        result={result}
-      />
+      {!(yearsUntilNeeded === maximumHorizonYears &&
+        answers.goal === "fixed-date") && (
+        <AllocationExplanation
+          key={JSON.stringify([yearsUntilNeeded, answers])}
+          yearsUntilNeeded={yearsUntilNeeded}
+          answers={answers}
+          result={result}
+        />
+      )}
     </section>
   );
 }

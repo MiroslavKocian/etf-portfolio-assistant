@@ -44,7 +44,9 @@ jobs:
       - name: Build the website
         env:
           VITE_EXPLANATION_URL: ${{ vars.VITE_EXPLANATION_URL }}
-        run: npm run build -- --base=/etf-portfolio-assistant/
+        run: |
+          node -e "const url = new URL(process.env.VITE_EXPLANATION_URL); if (url.protocol !== 'https:' || url.pathname !== '/api/explain' || url.search || url.hash || url.username || url.password) throw Error('Expected an HTTPS Worker URL ending in /api/explain')"
+          npm run build -- --base=/etf-portfolio-assistant/
 
       # Check the same project path visitors open before uploading the files.
       - name: Open the Pages build and verify the explanation button

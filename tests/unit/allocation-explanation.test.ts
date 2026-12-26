@@ -136,9 +136,16 @@ Deno.test("checks every selected rule in the 55/45 example", () => {
   if (result.kind !== "allocation") throw new Error("Expected a split");
   deepStrictEqual([result.stocksPercent, result.bondsPercent], [55, 45]);
   const keys = Object.keys(details.topics);
-  deepStrictEqual(keys, ["horizon", "goal", "experience", "risk", "bonds"]);
-  const reasons = Object.fromEntries(
-    keys.map((key) => [key, "A shorter deadline can restrict recovery time."]),
+  deepStrictEqual(keys, ["horizon", "goal", "risk", "bonds"]);
+  const reasons = {
+    horizon: "More years can allow time for recovery.",
+    goal: "A shorter deadline can restrict recovery time.",
+    risk: "Smaller swings may be easier to tolerate.",
+    bonds: "Higher interest rates can lower bond prices.",
+  };
+  deepStrictEqual(
+    checkedReasons({ ...reasons, goal: reasons.horizon }, keys)?.goal,
+    undefined,
   );
   deepStrictEqual(checkedReasons(reasons, keys), reasons);
   const { goal: original, ...remaining } = reasons;

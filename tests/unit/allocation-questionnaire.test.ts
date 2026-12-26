@@ -101,3 +101,70 @@ Deno.test("preserves reserves and limits stocks to zero through one hundred", ()
   equal(minimum.bondsPercent, 100);
   equal(minimum.limitAdjustment, 15);
 });
+
+Deno.test("checks every slider and answer combination against the published rules", () => {
+  // Include a blank alongside each question's three choices.
+  let cases = 0;
+  for (let year = 0; year <= 50; year++) {
+    const start = [
+      15,
+      30,
+      50,
+      60,
+      80,
+      90,
+      100,
+    ][[4, 7, 10, 15, 20, 25, 51].findIndex((end) => year < end)];
+    const deadline = year < 7 ? -20 : year < 15 ? -15 : year < 20 ? -10 : -5;
+    for (
+      const [goal, g] of Object.entries({
+        "": 0,
+        "fixed-date": deadline,
+        "gradual-withdrawals": -10,
+        growth: 10,
+      })
+    ) {
+      for (
+        const [experience, e] of Object.entries({
+          "": 0,
+          new: -5,
+          "no-downturn": 0,
+          "through-downturn": 5,
+        })
+      ) {
+        for (
+          const [risk, r] of Object.entries({
+            "": 0,
+            sell: -20,
+            hold: 0,
+            unsure: -10,
+          })
+        ) {
+          cases++;
+          const answers = { goal, experience, risk };
+          const result = calculateQuestionnaireAllocation(year, answers);
+          const context = JSON.stringify({ year, answers });
+          if (year < 4 && goal === "fixed-date") {
+            equal(result.kind, "short-term-savings", context);
+          } else if (year < 2) {
+            equal(result.kind, "short-term-reserve", context);
+          } else {
+            // Check each contribution even if the limit masks a mistake.
+            const raw = start + g + e + r;
+            const stocks = Math.max(0, Math.min(100, raw));
+            if (result.kind !== "allocation") throw Error(context);
+            deepStrictEqual(result.adjustments.map((item) => item.points), [
+              g,
+              e,
+              r,
+            ], context);
+            equal(result.stocksPercent, stocks, context);
+            equal(result.bondsPercent, 100 - stocks, context);
+            equal(result.limitAdjustment, stocks - raw, context);
+          }
+        }
+      }
+    }
+  }
+  equal(cases, 3264);
+});

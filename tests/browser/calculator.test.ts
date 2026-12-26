@@ -291,3 +291,35 @@ test("updates the bar and breakdown when I answer the questionnaire", async ({ p
   await expect(page.getByText("40% stocks, 60% bonds", { exact: true }))
     .toBeVisible();
 });
+
+test("shows full answers on narrow screens", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await openCalculator(page);
+  await page.locator("#goal").selectOption("fixed-date");
+  const answer = page.locator(".selected-answer").first();
+  await expect(answer).toBeVisible();
+  await expect(answer).toHaveText(
+    await page.locator("#goal option:checked").innerText(),
+  );
+  expect(await page.locator("html").evaluate((root) => root.scrollWidth))
+    .toBeLessThanOrEqual(320);
+});
+
+test("warns before a checklist change resets the slider", async ({ page }) => {
+  await openCalculator(page);
+  await page.getByRole("slider").press("End");
+  await expect(page.getByText(/Changing a check resets/)).toBeVisible();
+  const first = page.getByRole("checkbox").first();
+  await first.uncheck();
+  await first.check();
+  await page.getByRole("button", { name: continueLabel }).click();
+  await expect(page.getByRole("slider")).toHaveValue("0");
+});
+
+test("marks changing allocations for polite announcements", async ({ page }) => {
+  await openCalculator(page);
+  const output = page.locator('[aria-live="polite"]');
+  await expect(output).toContainText("Short-term reserve");
+  await page.getByRole("slider").press("End");
+  await expect(output).toContainText("100% stocks");
+});

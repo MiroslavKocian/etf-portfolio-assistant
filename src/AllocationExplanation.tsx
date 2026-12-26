@@ -2,6 +2,7 @@
 /// <reference types="vite/client" />
 
 // React's `useState` remembers what to show after the visitor clicks.
+import { describeHorizon } from "./allocation.ts";
 import { useState } from "react";
 // Use the calculator's answers and result for this slider position.
 import {
@@ -60,7 +61,7 @@ export function AllocationExplanation(
       const reply = await response.json();
       // Only the calculator sets the order, labels and figures.
       const { details } = createExplanationRequest({
-        horizonLabel: String(yearsUntilNeeded),
+        horizonLabel: describeHorizon(yearsUntilNeeded),
         answers,
         result,
       });

@@ -41,6 +41,12 @@
   font: inherit;
 }
 
+@media (min-width: 46rem) {
+  .selected-answer {
+    display: none;
+  }
+}
+
 /* Set the size of the bar and use the same colors for its labels. */
 .allocation-result {
   --stocks-color: #1d4ed8;

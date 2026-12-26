@@ -46,7 +46,7 @@ test("displays generated prose and clears late replies", async ({ page }) => {
   expect(calls).toBe(0);
   await explain.click();
   await expect(status).toContainText("AI explanation.");
-  await expect(status).toContainText(generated);
+  await expect(status).toContainText(reasons.risk);
   await expect(status.locator("section:first-child li")).toHaveText(
     await page.locator("select option:checked").allTextContents(),
   );
@@ -166,4 +166,30 @@ test("resolves a fixed deadline before explaining the last position", async ({ p
   await slider.press("ArrowLeft");
   await expect(explain).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("keeps a fixed expense at year 49 even if AI denies the deadline", async ({ page }) => {
+  const wrong = "Flexible timing could allow waiting without a set date.";
+  await page.route(
+    "**/api/explain",
+    (route) =>
+      route.fulfill({
+        json: {
+          reasons: { horizon: wrong, goal: wrong, bonds: reasons.bonds },
+        },
+      }),
+  );
+  await openCalculator(page);
+  const slider = page.getByRole("slider");
+  await slider.press("End");
+  await slider.press("ArrowLeft");
+  await page.locator("#goal").selectOption("fixed-date");
+  await page.getByRole("button", { name: "Explain my result" }).click();
+  const status = page.locator('[role="status"]');
+  await expect(status).toContainText("fixed expense in 49 years");
+  await expect(status).toContainText("95% stocks, 5% bonds");
+  await expect(status).not.toContainText("without a set date");
+  await slider.press("End");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(status).toHaveCount(0);
 });

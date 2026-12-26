@@ -73,9 +73,16 @@ export function AllocationExplanation(
         return;
       }
       // Fill only missing topics. Keep every accepted sentence in its place.
-      setMixed(Object.keys(reasons).length < keys.length);
-      const horizon = reasons.horizon ??
-        "The demo uses the time horizon to set the starting stock share.";
+      // A long wait before an expense does not make its payment date flexible.
+      // Keep the deadline and its deduction consistent even with an older Worker.
+      const fixedExpense = answers.goal === "fixed-date";
+      setMixed(fixedExpense || Object.keys(reasons).length < keys.length);
+      const horizon = fixedExpense
+        ? `The starting share uses the time left until the fixed expense in ${
+          describeHorizon(yearsUntilNeeded)
+        }.`
+        : reasons.horizon ??
+          "The demo uses the time horizon to set the starting stock share.";
       const lines = [
         `Starting stocks: ${result.startingStocksPercent}%. ${horizon}`,
       ];
@@ -83,7 +90,9 @@ export function AllocationExplanation(
         // A selected baseline has a specific reason. A blank has none.
         const selection = selections.find((entry) => entry.id === item.id);
         if (!selection) continue;
-        const reason = reasons[item.id] ?? selection.reason;
+        const reason = fixedExpense && item.id === "goal"
+          ? selection.reason
+          : reasons[item.id] ?? selection.reason;
         const sign = item.points > 0 ? "+" : "";
         lines.push(
           `${item.title}: ${sign}${item.points} points. ${reason}`,
